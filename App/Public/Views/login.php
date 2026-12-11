@@ -13,9 +13,15 @@
 
     <h2>Masuk</h2>
     <p class="subtitle">
-        <?= isset($_SESSION['redirect_after_login'])
-            ? 'Silakan login atau daftar terlebih dahulu untuk membuat pesanan.'
-            : 'Silakan login untuk melanjutkan ke Hibrizi Store.' ?>
+        <?php
+            $loginNotice = (string) ($_SESSION['login_notice'] ?? '');
+            unset($_SESSION['login_notice']);
+        ?>
+        <?= htmlspecialchars($loginNotice !== ''
+            ? $loginNotice
+            : (isset($_SESSION['redirect_after_login'])
+                ? 'Silakan login atau daftar terlebih dahulu untuk membuat pesanan.'
+                : 'Silakan login untuk melanjutkan ke Hibrizi Store.')) ?>
     </p>
 
     <form id="loginForm">

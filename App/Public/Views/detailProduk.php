@@ -6,9 +6,14 @@
     <title><?= htmlspecialchars($product['nama_produk']) ?> Hibrizida Store</title>
     <?php require_once APP_ROOT . '/App/Public/Layouts/public/header.php'; ?>
     <link rel="stylesheet" href="/App/Public/CSS/pages/detail-produk.css?v=3">
-    <link rel="stylesheet" href="/App/Public/CSS/pages/product-features.css?v=2">
+    <link rel="stylesheet" href="/App/Public/CSS/pages/product-features.css?v=3">
 </head>
 <body>
+<?php
+    // Pesan WhatsApp otomatis berisi produk yang sedang dilihat.
+    $waMessage = 'Halo Hibrizi Store, saya tertarik dengan ' . $product['nama_produk']
+        . ' (Rp ' . number_format((float) $product['harga'], 0, ',', '.') . '). Apakah masih tersedia?';
+?>
 
     <?php require_once APP_ROOT . '/App/Public/Layouts/public/navbar.php'; ?>
 
@@ -59,8 +64,9 @@
                 <span class="order-button disabled">Stok Habis</span>
             <?php endif; ?>
 
-            <div class="detail-feature-actions" data-product="<?= htmlspecialchars(json_encode($product, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>">
-                <button type="button" class="feature-action js-wishlist">♡ Simpan ke Wishlist</button>
+            <div class="detail-feature-actions" data-product-id="<?= (int) $product['id'] ?>" data-product="<?= htmlspecialchars(json_encode($product, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>">
+                <?php $detailWished = in_array((int) $product['id'], hibrizi_wishlist_ids(), true); ?>
+                <button type="button" class="feature-action js-wishlist<?= $detailWished ? ' is-active' : '' ?>" data-label aria-pressed="<?= $detailWished ? 'true' : 'false' ?>"><?= $detailWished ? '♥ Tersimpan di Wishlist' : '♡ Simpan ke Wishlist' ?></button>
             </div>
 
             <a class="back-link" href="index.php?action=beranda">&larr; Kembali ke katalog</a>

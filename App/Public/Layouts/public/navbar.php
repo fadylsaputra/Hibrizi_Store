@@ -1,14 +1,41 @@
 
 <link rel="stylesheet" href="/App/Public/CSS/pages/navbar.css?v=2">
 <link rel="stylesheet" href="/App/Public/CSS/10-premium-theme.css?v=2">
-<link rel="stylesheet" href="/App/Public/CSS/pages/product-features.css?v=2">
+<link rel="stylesheet" href="/App/Public/CSS/pages/product-features.css?v=3">
+<link rel="stylesheet" href="/App/Public/CSS/pages/filter-panel.css?v=1">
 
 <?php
+require_once APP_ROOT . '/App/Models/WishlistModel.php';
+
 $currentAction = $_GET['action'] ?? 'beranda';
 $searchQuery = trim($_GET['q'] ?? '');
 
 $showFilterButton = in_array($currentAction, ['index', 'beranda', 'iphone', 'android'], true);
+
+// Jumlah filter yang sedang aktif (ditampilkan sebagai badge pada tombol Filter).
+$activeFilterCount = 0;
+if ($showFilterButton && isset($filters) && is_array($filters)) {
+    foreach ($filters as $selected) {
+        $activeFilterCount += is_array($selected) ? count($selected) : 0;
+    }
+}
+
+// Data wishlist akun (kosong untuk pengunjung yang belum login).
+if (empty($_SESSION['wishlist_csrf'])) {
+    $_SESSION['wishlist_csrf'] = bin2hex(random_bytes(32));
+}
+$wishlistIds = hibrizi_wishlist_ids();
 ?>
+
+<script>
+window.HIBRIZI_WISHLIST = <?= json_encode([
+    'loggedIn' => isset($_SESSION['user']['id']),
+    'ids' => $wishlistIds,
+    'csrf' => $_SESSION['wishlist_csrf'],
+    'toggleUrl' => 'index.php?action=wishlist-toggle',
+    'loginUrl' => 'index.php?action=login'
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+</script>
 
 <nav class="navbar">
 
@@ -25,7 +52,7 @@ $showFilterButton = in_array($currentAction, ['index', 'beranda', 'iphone', 'and
         <a href="index.php?action=beranda">Beranda</a>
         <a href="index.php?action=iphone">iPhone</a>
         <a href="index.php?action=android">Android</a>
-        <a href="index.php?action=wishlist">Wishlist <span class="nav-count" data-count="wishlist">0</span></a>
+        <a href="index.php?action=wishlist">Wishlist <span class="nav-count" data-count="wishlist"><?= count($wishlistIds) ?></span></a>
     </div>
 
     <!-- PENCARIAN: SEMBUNYI DI DETAIL PRODUK -->
@@ -53,10 +80,14 @@ $showFilterButton = in_array($currentAction, ['index', 'beranda', 'iphone', 'and
                     type="button"
                     class="filter-toggle"
                     id="filterToggleButton"
-                    aria-expanded="false"
+                    aria-expanded="<?= $activeFilterCount > 0 ? 'true' : 'false' ?>"
+                    aria-controls="filterPanel"
                 >
-                    <span>☷</span>
+                    <svg class="filter-toggle-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
                     Filter
+                    <?php if ($activeFilterCount > 0): ?>
+                        <span class="filter-toggle-badge" id="filterToggleBadge"><?= (int) $activeFilterCount ?></span>
+                    <?php endif; ?>
                 </button>
             <?php endif; ?>
 
@@ -94,22 +125,34 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (!filterButton || !filterPanel) return;
 
-    filterPanel.hidden = true;
+    // Panel terbuka otomatis bila ada filter yang sedang dipakai.
+    const setOpen = function (open) {
+        filterPanel.hidden = !open;
+        filterButton.setAttribute('aria-expanded', String(open));
+        filterButton.classList.toggle('is-open', open);
+    };
+
+    setOpen(filterPanel.dataset.open === '1');
 
     filterButton.addEventListener('click', function () {
+        setOpen(filterPanel.hidden);
+    });
 
-        const isHidden = filterPanel.hidden;
+    filterPanel.querySelectorAll('[data-filter-close]').forEach(function (closeButton) {
+        closeButton.addEventListener('click', function () {
+            setOpen(false);
+            filterButton.focus();
+        });
+    });
 
-        filterPanel.hidden = !isHidden;
-
-        filterButton.setAttribute(
-            'aria-expanded',
-            String(isHidden)
-        );
-
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !filterPanel.hidden) {
+            setOpen(false);
+            filterButton.focus();
+        }
     });
 
 });
 </script>
 
-<script src="/App/Public/JS/product-features.js?v=2" defer></script>
+<script src="/App/Public/JS/product-features.js?v=3" defer></script>

@@ -1,5 +1,8 @@
-<link rel="stylesheet" href="/App/Public/CSS/style.css?v=2">
-
+<?php
+$adminTitle = 'Kelola Banner';
+$adminExtraCss = [];
+require APP_ROOT . '/App/Public/Layouts/admin/head.php';
+?>
 <?php require_once APP_ROOT . '/App/Public/Layouts/public/navbar.php'; ?>
 
 <div class="admin-layout">
@@ -87,9 +90,9 @@
                             <?php foreach ($banners as $index => $banner): ?>
 
                                 <tr>
-                                    <td><?= $index + 1 ?></td>
+                                    <td data-label="No" class="cell-no"><?= $index + 1 ?></td>
 
-                                    <td>
+                                    <td data-label="Gambar" class="cell-photo">
                                         <img
                                             src="/App/Public/Uploads/Banner/<?= htmlspecialchars($banner['gambar']) ?>"
                                             class="admin-banner-photo"
@@ -97,25 +100,25 @@
                                         >
                                     </td>
 
-                                    <td>
+                                    <td data-label="Judul" class="cell-title">
                                         <?= htmlspecialchars($banner['judul']) ?>
                                     </td>
 
-                                    <td>
+                                    <td data-label="Jenis">
                                         <?= htmlspecialchars($banner['jenis']) ?>
                                     </td>
 
-                                    <td>
+                                    <td data-label="Status">
                                         <span class="admin-banner-status">
                                             <?= htmlspecialchars($banner['status']) ?>
                                         </span>
                                     </td>
 
-                                    <td>
+                                    <td data-label="Urutan">
                                         <?= htmlspecialchars($banner['urutan']) ?>
                                     </td>
 
-                                    <td>
+                                    <td data-label="Aksi" class="cell-actions">
                                         <div class="admin-banner-actions">
 
                                             <a
@@ -166,3 +169,5 @@
     </main>
 
 </div>
+
+<?php require APP_ROOT . '/App/Public/Layouts/admin/foot.php'; ?>

@@ -1,4 +1,6 @@
 <?php
+require_once APP_ROOT . '/App/Models/WishlistModel.php';
+
 $productPhoto = basename((string) ($product['foto'] ?? ''));
 $productWebp = pathinfo($productPhoto, PATHINFO_FILENAME) . '.webp';
 $productWebpExists = $productWebp !== '.webp'
@@ -8,8 +10,9 @@ $productJson = htmlspecialchars(
     ENT_QUOTES,
     'UTF-8'
 );
+$productWished = in_array((int) ($product['id'] ?? 0), hibrizi_wishlist_ids(), true);
 ?>
-<div class="product-card feature-product-card" data-product="<?= $productJson ?>">
+<div class="product-card feature-product-card" data-product-id="<?= (int) ($product['id'] ?? 0) ?>" data-product="<?= $productJson ?>">
     <picture>
         <?php if ($productWebpExists): ?>
             <source type="image/webp" srcset="/App/Public/Uploads/<?= htmlspecialchars($productWebp, ENT_QUOTES, 'UTF-8') ?>">
@@ -33,6 +36,10 @@ $productJson = htmlspecialchars(
     <p>Kondisi: <?= htmlspecialchars($product['kondisi'] ?? '-') ?></p>
     <div class="product-card-actions">
         <a class="detail-link" href="index.php?action=detail-produk&amp;id=<?= (int) ($product['id'] ?? 0) ?>">Detail Produk</a>
-        <button type="button" class="feature-action js-wishlist" aria-label="Tambah ke wishlist" title="Wishlist">♡</button>
+        <button type="button"
+                class="feature-action js-wishlist<?= $productWished ? ' is-active' : '' ?>"
+                aria-label="<?= $productWished ? 'Hapus dari wishlist' : 'Tambah ke wishlist' ?>"
+                aria-pressed="<?= $productWished ? 'true' : 'false' ?>"
+                title="Wishlist"><?= $productWished ? '♥' : '♡' ?></button>
     </div>
 </div>

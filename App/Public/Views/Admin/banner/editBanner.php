@@ -1,5 +1,8 @@
-<link rel="stylesheet" href="/App/Public/CSS/style.css?v=2">
-
+<?php
+$adminTitle = 'Edit Banner';
+$adminExtraCss = [];
+require APP_ROOT . '/App/Public/Layouts/admin/head.php';
+?>
 <?php require_once APP_ROOT . '/App/Public/Layouts/public/navbar.php'; ?>
 
 <?php
@@ -214,3 +217,5 @@ $toLocal = function ($value) {
     </main>
 
 </div>
+
+<?php require APP_ROOT . '/App/Public/Layouts/admin/foot.php'; ?>

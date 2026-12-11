@@ -172,3 +172,20 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
 }
 </style>
 
+
+
+<?php
+require_once APP_ROOT . '/App/Config/SiteConfig.php';
+$waUrl = hibrizi_whatsapp_url(isset($waMessage) ? (string) $waMessage : null);
+?>
+<link rel="stylesheet" href="/App/Public/CSS/pages/whatsapp-float.css?v=1">
+<a class="wa-float"
+   href="<?= htmlspecialchars($waUrl, ENT_QUOTES, 'UTF-8') ?>"
+   target="_blank"
+   rel="noopener noreferrer"
+   aria-label="Chat via WhatsApp">
+    <svg class="wa-float-icon" viewBox="0 0 32 32" width="30" height="30" fill="currentColor" aria-hidden="true">
+        <path d="M16.04 3C9.4 3 4 8.4 4 15.03c0 2.12.55 4.19 1.6 6.01L4 29l8.14-1.56a12 12 0 0 0 3.9.65h.01C22.7 28.09 28 22.7 28 16.06 28 9.4 22.68 3 16.04 3zm0 22.07h-.01a9.96 9.96 0 0 1-5.08-1.39l-.36-.22-4.83.93.98-4.7-.24-.38a9.93 9.93 0 0 1-1.53-5.28c0-5.5 4.48-9.97 9.99-9.97 2.66 0 5.17 1.04 7.05 2.92a9.9 9.9 0 0 1 2.92 7.06c0 5.5-4.49 9.03-8.89 9.03zm5.47-7.46c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.27-.47-2.4-1.49-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.14-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"/>
+    </svg>
+    <span class="wa-float-label">Chat WhatsApp</span>
+</a>

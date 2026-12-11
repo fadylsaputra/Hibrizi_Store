@@ -1,0 +1,372 @@
+/* =========================================================
+   ADMIN - TAMPILAN HP
+   Dimuat paling akhir; semua aturan diawali body.admin-page
+   agar mengalahkan CSS admin lama tanpa mengubah tampilan desktop.
+   Tabel (produk, banner, orderan) berubah menjadi card di layar <= 768px.
+========================================================= */
+
+body.admin-page { overflow-x: hidden; }
+body.admin-page img { max-width: 100%; }
+
+/* ---------- Tablet & HP ---------- */
+@media (max-width: 768px) {
+
+    /* Navbar publik di dalam halaman admin: ringkas, tanpa kotak cari (tidak dipakai di admin) */
+    body.admin-page .nav-search { display: none; }
+    body.admin-page .navbar { padding: 10px 14px; gap: 8px; min-height: 0; }
+    body.admin-page .navbar .logo img { max-height: 40px; width: auto; }
+    body.admin-page .nav-menu {
+        gap: 18px;
+        padding: 4px 0;
+        overflow-x: auto;
+        white-space: nowrap;
+        justify-content: flex-start;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Menu admin: satu baris tab yang bisa digeser, menempel di atas saat scroll */
+    body.admin-page .admin-layout {
+        display: block;
+        min-height: 0;
+        overflow-x: clip;
+    }
+    body.admin-page .admin-sidebar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        overflow-x: auto;
+        border-right: 0;
+        border-bottom: 1px solid #e8edf4;
+        box-shadow: 0 4px 14px rgba(23, 42, 75, .06);
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+    body.admin-page .admin-sidebar::-webkit-scrollbar { display: none; }
+    body.admin-page .sidebar-heading,
+    body.admin-page .sidebar-divider { display: none; }
+    body.admin-page .sidebar-menu {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        flex: 0 0 auto;
+        gap: 8px;
+        padding: 0;
+        overflow: visible;
+    }
+    body.admin-page .sidebar-menu + .sidebar-menu {
+        padding-left: 8px;
+        border-left: 1px solid #e8edf4;
+    }
+    body.admin-page .sidebar-menu a {
+        flex: 0 0 auto;
+        justify-content: flex-start;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: #f4f7fb;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+    body.admin-page .sidebar-menu a.active { background: #2458b8; color: #fff; }
+
+    /* Area konten */
+    body.admin-page .admin-main { padding: 16px 14px 32px; width: 100%; box-sizing: border-box; }
+    body.admin-page .dash { padding: 0; }
+    body.admin-page .dash-header h2,
+    body.admin-page .admin-products-header h2,
+    body.admin-page .admin-banners-header h2,
+    body.admin-page .order-container h2,
+    body.admin-page .testimonial-admin-header h2 { font-size: 21px; line-height: 1.25; }
+    body.admin-page .admin-banners { padding: 0; }
+    body.admin-page .order-container { padding: 0; }
+    body.admin-page .testimonial-admin { margin-top: 0; }
+
+    body.admin-page .admin-products-header,
+    body.admin-page .admin-banners-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+    body.admin-page .admin-add-button {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 13px 18px;
+    }
+
+    /* Kartu ringkasan (dashboard & orderan) 2 kolom */
+    body.admin-page .dash-grid,
+    body.admin-page .order-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    body.admin-page .dash-card { padding: 16px 14px; }
+    body.admin-page .dash-card strong { font-size: clamp(22px, 7vw, 28px); }
+    body.admin-page .summary-card { padding: 14px; }
+    body.admin-page .summary-card p { margin: 0 0 6px; font-size: 12px; }
+    body.admin-page .summary-card h3 { margin: 0; font-size: 22px; }
+
+    /* ---------- TABEL -> CARD ---------- */
+    body.admin-page .admin-table-card,
+    body.admin-page .admin-banner-table-card,
+    body.admin-page .order-table-wrapper {
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        padding: 0;
+        overflow: visible;
+        border-radius: 0;
+    }
+    body.admin-page .admin-table-scroll,
+    body.admin-page .admin-banner-table-scroll { overflow: visible; }
+
+    body.admin-page .admin-products-table,
+    body.admin-page .admin-banners-table,
+    body.admin-page .order-table {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        border: 0;
+    }
+    body.admin-page .admin-products-table thead,
+    body.admin-page .admin-banners-table thead,
+    body.admin-page .order-table thead {
+        /* disembunyikan secara visual, tetap ada untuk pembaca layar */
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+    body.admin-page .admin-products-table tbody,
+    body.admin-page .admin-banners-table tbody,
+    body.admin-page .order-table tbody {
+        display: grid;
+        gap: 14px;
+    }
+
+    body.admin-page .admin-products-table tbody tr,
+    body.admin-page .admin-banners-table tbody tr,
+    body.admin-page .order-table tbody tr {
+        display: grid;
+        grid-template-columns: 72px minmax(0, 1fr);
+        column-gap: 14px;
+        padding: 14px;
+        background: #fff;
+        border: 1px solid #e8edf4;
+        border-radius: 14px;
+        box-shadow: 0 4px 16px rgba(23, 42, 75, .05);
+    }
+    body.admin-page .admin-products-table tbody tr:hover,
+    body.admin-page .admin-banners-table tbody tr:hover,
+    body.admin-page .order-table tbody tr:hover { background: #fff; }
+
+    /* Baris label : nilai */
+    body.admin-page .admin-products-table td,
+    body.admin-page .admin-banners-table td,
+    body.admin-page .order-table td {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        min-width: 0;
+        padding: 9px 0;
+        border: 0;
+        border-bottom: 1px dashed #e8edf4;
+        font-size: 13px;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+    body.admin-page .admin-products-table td::before,
+    body.admin-page .admin-banners-table td::before,
+    body.admin-page .order-table td::before {
+        content: attr(data-label);
+        flex: 0 0 34%;
+        max-width: 34%;
+        color: #7b8798;
+        font-size: 12px;
+        font-weight: 600;
+        text-align: left;
+    }
+
+    /* Judul + foto di bagian atas card */
+    body.admin-page td.cell-photo {
+        grid-column: 1;
+        grid-row: 1;
+        display: block;
+        padding: 0;
+        border: 0;
+    }
+    body.admin-page td.cell-photo::before { display: none; }
+    body.admin-page .admin-products-table td.cell-photo,
+    body.admin-page .admin-products-table td.cell-title { margin-bottom: 8px; }
+    body.admin-page td.cell-photo img { display: block; }
+    body.admin-page .admin-product-photo {
+        width: 72px;
+        height: 72px;
+    }
+
+    body.admin-page td.cell-title {
+        grid-column: 2;
+        grid-row: 1;
+        display: block;
+        padding: 0;
+        border: 0;
+        text-align: left;
+        color: #172033;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.4;
+        align-self: center;
+    }
+    body.admin-page td.cell-title::before { display: none; }
+
+    /* Nomor urut tidak berguna di card */
+    body.admin-page td.cell-no { display: none; }
+
+    /* Banner: gambar penuh di atas */
+    body.admin-page .admin-banners-table tbody tr { grid-template-columns: minmax(0, 1fr); }
+    body.admin-page .admin-banners-table td.cell-photo { grid-column: 1; grid-row: auto; margin-bottom: 12px; }
+    body.admin-page .admin-banners-table td.cell-title { grid-column: 1; grid-row: auto; padding-bottom: 6px; margin-bottom: 0; }
+    body.admin-page .admin-banner-photo { width: 100%; height: auto; aspect-ratio: 2 / 1; }
+
+    /* Orderan: produk (foto + nama) satu baris penuh */
+    body.admin-page .order-table tbody tr { grid-template-columns: minmax(0, 1fr); }
+    body.admin-page .order-table td.cell-title {
+        grid-column: 1;
+        grid-row: auto;
+        padding: 0 0 12px;
+        border-bottom: 1px solid #e8edf4;
+    }
+    body.admin-page .order-product { min-width: 0; }
+    body.admin-page .order-product span { font-size: 14px; }
+    body.admin-page .order-table td.cell-id {
+        order: -1;
+        padding: 0 0 10px;
+        border: 0;
+        color: #7b8798;
+        font-size: 12px;
+        font-weight: 700;
+    }
+    body.admin-page .order-table td.cell-id::before { content: "Pesanan"; flex: 0 0 auto; max-width: none; }
+    body.admin-page .order-table td.cell-title { order: 0; }
+    body.admin-page .customer-info { min-width: 0; align-items: flex-end; }
+    body.admin-page .customer-info small { display: none; }
+    body.admin-page .customer-address { min-width: 0; max-width: none; text-align: right; }
+    body.admin-page .customer-phone { white-space: normal; }
+
+    /* Aksi: tombol lebar penuh, mudah ditekan */
+    body.admin-page td.cell-actions {
+        display: block;
+        padding: 12px 0 0;
+        border: 0;
+        text-align: left;
+    }
+    body.admin-page td.cell-actions::before { display: none; }
+
+    body.admin-page .admin-product-actions,
+    body.admin-page .admin-banner-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    body.admin-page .admin-product-actions form,
+    body.admin-page .admin-banner-actions form { display: block; margin: 0; }
+    body.admin-page .admin-edit-button,
+    body.admin-page .admin-delete-button,
+    body.admin-page .admin-banner-edit,
+    body.admin-page .admin-banner-delete {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 42px;
+        padding: 0 12px;
+        box-sizing: border-box;
+        font-size: 14px;
+    }
+
+    body.admin-page .status-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+    body.admin-page .status-form select,
+    body.admin-page .status-form button { min-height: 44px; font-size: 14px; }
+    body.admin-page .status-form select { min-width: 0; width: 100%; }
+    body.admin-page .status-form button { padding: 0 20px; }
+
+    body.admin-page .admin-empty-row,
+    body.admin-page .admin-banner-empty { display: block; text-align: center; }
+    body.admin-page .admin-empty-row::before,
+    body.admin-page .admin-banner-empty::before { display: none; }
+    body.admin-page .empty-order { background: #fff; border-radius: 14px; border: 1px solid #e8edf4; }
+
+    /* ---------- FORM ---------- */
+    body.admin-page .admin-form-wrapper,
+    body.admin-page .admin-product-form-wrapper { max-width: 100%; }
+    body.admin-page .admin-form-card,
+    body.admin-page .admin-product-form-card,
+    body.admin-page .admin-banner-form-card { padding: 18px 14px; border-radius: 14px; }
+    body.admin-page .admin-form,
+    body.admin-page .admin-product-form,
+    body.admin-page .admin-banner-form { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    body.admin-page .admin-form-group.full,
+    body.admin-page .admin-product-form-group.full-width { grid-column: auto; }
+    body.admin-page .admin-form-group input,
+    body.admin-page .admin-form-group select,
+    body.admin-page .admin-form-group textarea,
+    body.admin-page .admin-product-form input,
+    body.admin-page .admin-product-form select,
+    body.admin-page .admin-product-form textarea,
+    body.admin-page .admin-banner-form input,
+    body.admin-page .admin-banner-form select,
+    body.admin-page .admin-banner-form textarea,
+    body.admin-page .testimonial-form input,
+    body.admin-page .testimonial-form select,
+    body.admin-page .testimonial-form textarea {
+        font-size: 16px; /* mencegah zoom otomatis di iOS saat fokus */
+        min-height: 44px;
+        max-width: 100%;
+    }
+    body.admin-page .admin-form-actions,
+    body.admin-page .admin-product-form-actions,
+    body.admin-page .admin-banner-form-actions { flex-direction: column; gap: 10px; }
+    body.admin-page .admin-btn-primary,
+    body.admin-page .admin-btn-secondary,
+    body.admin-page .admin-product-save-button,
+    body.admin-page .admin-product-cancel-button,
+    body.admin-page .admin-banner-save-button,
+    body.admin-page .admin-banner-cancel-button {
+        width: 100%;
+        min-height: 46px;
+        box-sizing: border-box;
+        justify-content: center;
+        text-align: center;
+    }
+    body.admin-page .admin-current-photo,
+    body.admin-page .admin-banner-current-image,
+    body.admin-page .admin-banner-image-preview { max-width: 100%; height: auto; }
+
+    /* ---------- TESTIMONI ---------- */
+    body.admin-page .testimonial-admin-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    body.admin-page .testimonial-form,
+    body.admin-page .testimonial-list-card { padding: 16px 14px; border-radius: 14px; }
+    body.admin-page .testimonial-admin-item { flex-wrap: wrap; padding: 12px; }
+    body.admin-page .testimonial-admin-item > img { width: 76px; height: 76px; flex-basis: 76px; }
+    body.admin-page .testimonial-admin-actions { flex-direction: row; width: 100%; gap: 10px; }
+    body.admin-page .testimonial-admin-actions form { flex: 1; margin: 0; }
+    body.admin-page .testimonial-admin-actions button { width: 100%; min-height: 42px; font-size: 13px; }
+}
+
+/* ---------- HP kecil ---------- */
+@media (max-width: 380px) {
+    body.admin-page .dash-grid,
+    body.admin-page .order-summary { grid-template-columns: minmax(0, 1fr); }
+    body.admin-page .admin-products-table tbody tr { grid-template-columns: 64px minmax(0, 1fr); }
+    body.admin-page .admin-product-photo { width: 64px; height: 64px; }
+}

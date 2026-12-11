@@ -62,6 +62,15 @@ switch ($action) {
         $viewController->productFeaturePage('wishlist');
         break;
 
+    case 'wishlist-toggle':
+        if ($method === 'POST') {
+            $viewController->toggleWishlist();
+        } else {
+            http_response_code(405);
+            echo "Method Not Allowed";
+        }
+        break;
+
 
     // Pemesanan (wajib login, dicek di controller)
     case 'buat-pesanan':

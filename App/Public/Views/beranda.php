@@ -121,52 +121,7 @@
     </div>
 
 
-    <!-- FILTER PRODUK BERANDA -->
-    <form class="filter-panel" id="filterPanel" method="GET" action="index.php" hidden>
-        <input type="hidden" name="action" value="beranda">
-        <input
-            type="hidden"
-            name="q"
-            value="<?= htmlspecialchars($search ?? '', ENT_QUOTES, 'UTF-8') ?>"
-        >
-
-        <div class="filter-groups">
-            <?php
-            $filterLabels = [
-                'merek' => 'Merek',
-                'kondisi' => 'Kondisi',
-                'ram' => 'RAM',
-                'memori_internal' => 'Storage / Memori'
-            ];
-
-            foreach ($filterOptions as $field => $options):
-                if (empty($options)) {
-                    continue;
-                }
-            ?>
-                <div class="filter-group">
-                    <h3><?= htmlspecialchars($filterLabels[$field] ?? $field) ?></h3>
-
-                    <?php foreach ($options as $option): ?>
-                        <label class="filter-option">
-                            <input
-                                type="checkbox"
-                                name="<?= htmlspecialchars($field, ENT_QUOTES, 'UTF-8') ?>[]"
-                                value="<?= htmlspecialchars($option, ENT_QUOTES, 'UTF-8') ?>"
-                                <?= in_array($option, $filters[$field] ?? [], true) ? 'checked' : '' ?>
-                            >
-                            <?= htmlspecialchars($option) ?>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
-            <?php endforeach; ?>
-        </div>
-
-        <div class="filter-actions">
-            <button type="submit">Terapkan Filter</button>
-            <a href="index.php?action=beranda">Reset</a>
-        </div>
-    </form>
+    <?php $filterAction = 'beranda'; require APP_ROOT . '/App/Public/Views/partials/filter-panel.php'; ?>
 
     <!-- KATALOG PRODUK -->
     <section class="catalog-unsaved-section" aria-labelledby="catalogProductsTitle">

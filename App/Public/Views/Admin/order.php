@@ -1,5 +1,8 @@
-<link rel="stylesheet" href="/App/Public/CSS/style.css?v=2">
-
+<?php
+$adminTitle = 'Kelola Orderan';
+$adminExtraCss = ['/App/Public/CSS/pages/admin-order.css'];
+require APP_ROOT . '/App/Public/Layouts/admin/head.php';
+?>
 <?php require_once APP_ROOT . '/App/Public/Layouts/public/navbar.php'; ?>
 
 <div class="admin-layout">
@@ -63,13 +66,14 @@
 
     <main class="admin-main">
         
-<link rel="stylesheet" href="/App/Public/CSS/pages/admin-order.css">
 
 
 <div class="order-container">
 
     <h2>Kelola Orderan</h2>
     <p class="order-description">
+        Lihat dan kelola seluruh pesanan pelanggan.
+    </p>
 
 <div class="order-summary">
 
@@ -94,9 +98,6 @@
     </div>
 
 </div>
-
-        Lihat dan kelola seluruh pesanan pelanggan.
-    </p>
 
     <div class="order-table-wrapper">
 
@@ -127,9 +128,9 @@
                     <?php foreach ($orders as $order): ?>
 
                         <tr>
-                            <td>#<?= (int) $order['id'] ?></td>
+                            <td data-label="ID" class="cell-id">#<?= (int) $order['id'] ?></td>
 
-                            <td>
+                            <td data-label="Produk" class="cell-title">
     <div class="order-product">
         <?php if (!empty($order['foto'])): ?>
             <img
@@ -146,7 +147,7 @@
     </div>
 </td>
 
-                            <td>
+                            <td data-label="Penerima">
     <div class="customer-info">
         <strong>
             <?= htmlspecialchars($order['nama_penerima']) ?>
@@ -157,33 +158,33 @@
     </div>
 </td>
 
-<td>
+<td data-label="No. HP">
     <span class="customer-phone">
         <?= htmlspecialchars($order['no_hp']) ?>
     </span>
 </td>
 
-<td>
+<td data-label="Alamat">
     <div class="customer-address">
         <?= htmlspecialchars($order['alamat']) ?>
     </div>
 </td>
 
-                            <td>
+                            <td data-label="Total">
                                 Rp <?= number_format((float) $order['harga'], 0, ',', '.') ?>
                             </td>
 
-                            <td>
+                            <td data-label="Status">
                                 <span class="order-status status-<?= htmlspecialchars($order['status']) ?>">
                                 <?= htmlspecialchars($order['status']) ?>
                                 </span>
                             </td>
 
-                            <td>
+                            <td data-label="Waktu">
                                 <?= htmlspecialchars($order['created_at']) ?>
                             </td>
 
-                            <td>
+                            <td data-label="Aksi" class="cell-actions">
                                 <form
                                     action="index.php?action=update-order-status"
                                     method="POST"
@@ -231,3 +232,5 @@
 
     </main>
 </div>
+
+<?php require APP_ROOT . '/App/Public/Layouts/admin/foot.php'; ?>

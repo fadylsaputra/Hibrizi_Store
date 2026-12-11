@@ -1,6 +1,8 @@
-
-<link rel="stylesheet" href="/App/Public/CSS/style.css?v=2">
-
+<?php
+$adminTitle = 'Tambah Produk';
+$adminExtraCss = [];
+require APP_ROOT . '/App/Public/Layouts/admin/head.php';
+?>
 <?php require_once APP_ROOT . '/App/Public/Layouts/public/navbar.php'; ?>
 
 <script>
@@ -258,3 +260,5 @@
     sinkronkanGaransi();
 })();
 </script>
+
+<?php require APP_ROOT . '/App/Public/Layouts/admin/foot.php'; ?>

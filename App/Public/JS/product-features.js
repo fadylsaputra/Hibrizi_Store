@@ -1,56 +1,53 @@
 (() => {
     'use strict';
 
-    const WISHLIST_KEY = 'hibrizi_wishlist';
+    // Wishlist disimpan di database (tabel `wishlists`) per akun.
+    // Data awal (login/ID produk/token) diberikan server lewat window.HIBRIZI_WISHLIST.
+    const config = window.HIBRIZI_WISHLIST || {};
+    const toggleUrl = config.toggleUrl || 'index.php?action=wishlist-toggle';
+    const loginUrl = config.loginUrl || 'index.php?action=login';
 
-    const getStorage = () => {
-        try {
-            return window.localStorage;
-        } catch {
-            return null;
-        }
-    };
+    let wishlist = Array.isArray(config.ids) ? config.ids.map(Number) : [];
+    let busy = false;
+    let toastTimer = null;
 
-    const readWishlist = () => {
+    const getProductId = (element) => {
+        const holder = element.closest('[data-product-id], [data-product]');
+        if (!holder) return 0;
+        if (holder.dataset.productId) return Number(holder.dataset.productId) || 0;
         try {
-            const storage = getStorage();
-            if (!storage) return [];
-            const value = JSON.parse(storage.getItem(WISHLIST_KEY) || '[]');
-            return Array.isArray(value)
-                ? [...new Set(value.map(Number).filter(Number.isFinite))]
-                : [];
-        } catch {
-            return [];
-        }
-    };
-
-    const saveWishlist = (ids) => {
-        try {
-            const storage = getStorage();
-            if (!storage) return false;
-            storage.setItem(WISHLIST_KEY, JSON.stringify([...new Set(ids)]));
-            return true;
-        } catch {
-            return false;
-        }
-    };
-
-    const getProductId = (card) => {
-        try {
-            return Number(JSON.parse(card.dataset.product).id);
+            return Number(JSON.parse(holder.dataset.product).id) || 0;
         } catch {
             return 0;
         }
     };
 
-    const refreshWishlist = () => {
-        const wishlist = readWishlist();
+    const showToast = (message, type) => {
+        let toast = document.getElementById('wishlistToast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'wishlistToast';
+            toast.className = 'wishlist-toast';
+            toast.setAttribute('role', 'status');
+            toast.setAttribute('aria-live', 'polite');
+            document.body.appendChild(toast);
+        }
+        toast.textContent = message;
+        toast.dataset.type = type || 'info';
+        toast.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2600);
+    };
 
+    const refreshWishlist = () => {
         document.querySelectorAll('.js-wishlist').forEach((button) => {
-            const card = button.closest('[data-product]');
-            const active = card && wishlist.includes(getProductId(card));
-            button.classList.toggle('is-active', Boolean(active));
-            button.textContent = active ? '♥' : '♡';
+            const active = wishlist.includes(getProductId(button));
+            const icon = active ? '♥' : '♡';
+
+            button.classList.toggle('is-active', active);
+            button.textContent = button.hasAttribute('data-label')
+                ? `${icon} ${active ? 'Tersimpan di Wishlist' : 'Simpan ke Wishlist'}`
+                : icon;
             button.setAttribute('aria-label', active ? 'Hapus dari wishlist' : 'Tambah ke wishlist');
             button.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
@@ -59,13 +56,10 @@
             element.textContent = wishlist.length;
         });
 
-
-
-        // Pada halaman Wishlist, tampilkan hanya produk yang disimpan.
+        // Halaman Wishlist: sembunyikan kartu yang baru dihapus, tampilkan pesan kosong bila habis.
         if (document.body.dataset.featurePage === 'wishlist') {
-            const cards = document.querySelectorAll('.feature-page-products [data-product]');
             let visibleCount = 0;
-            cards.forEach((card) => {
+            document.querySelectorAll('.feature-page-products [data-product]').forEach((card) => {
                 const visible = wishlist.includes(getProductId(card));
                 card.hidden = !visible;
                 if (visible) visibleCount++;
@@ -75,31 +69,71 @@
         }
     };
 
+    const toggleWishlist = async (button) => {
+        const id = getProductId(button);
+        if (!id || busy) return;
+
+        busy = true;
+        button.disabled = true;
+
+        try {
+            const body = new FormData();
+            body.append('product_id', String(id));
+            body.append('return_to', 'index.php' + window.location.search);
+
+            const response = await fetch(toggleUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'X-CSRF-Token': config.csrf || '',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body
+            });
+
+            let result = {};
+            try {
+                result = await response.json();
+            } catch {
+                result = {};
+            }
+
+            if (response.status === 401 || result.login_required) {
+                showToast('Silakan login dulu untuk menyimpan wishlist.', 'info');
+                setTimeout(() => {
+                    window.location.href = result.login_url || loginUrl;
+                }, 900);
+                return;
+            }
+
+            if (!response.ok || !result.success) {
+                showToast(result.message || 'Wishlist gagal diperbarui.', 'error');
+                return;
+            }
+
+            wishlist = Array.isArray(result.ids) ? result.ids.map(Number) : wishlist;
+            refreshWishlist();
+            showToast(result.message, 'success');
+        } catch {
+            showToast('Tidak dapat terhubung ke server.', 'error');
+        } finally {
+            busy = false;
+            button.disabled = false;
+        }
+    };
+
     document.addEventListener('click', (event) => {
         const button = event.target.closest('.js-wishlist');
         if (!button) return;
-
-        const card = button.closest('[data-product]');
-        if (!card) return;
-
-        const id = getProductId(card);
-        if (!id) return;
-
-        const wishlist = readWishlist();
-        const updated = wishlist.includes(id)
-            ? wishlist.filter((item) => item !== id)
-            : [...wishlist, id];
-
-        saveWishlist(updated);
-        refreshWishlist();
+        event.preventDefault();
+        toggleWishlist(button);
     });
 
     // Hapus data riwayat lama jika storage browser mengizinkan akses.
     try {
-        const storage = getStorage();
-        if (storage) storage.removeItem('hibrizi_recent');
+        window.localStorage.removeItem('hibrizi_recent');
     } catch {
-        // Wishlist tetap dapat ditampilkan tanpa localStorage.
+        // localStorage tidak tersedia: tidak masalah.
     }
 
     refreshWishlist();

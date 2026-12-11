@@ -1,5 +1,8 @@
-<link rel="stylesheet" href="/App/Public/CSS/style.css?v=2">
-<link rel="stylesheet" href="/App/Public/CSS/pages/admin-testimonials.css">
+<?php
+$adminTitle = 'Kelola Testimoni';
+$adminExtraCss = ['/App/Public/CSS/pages/admin-testimonials.css'];
+require APP_ROOT . '/App/Public/Layouts/admin/head.php';
+?>
 <?php require_once APP_ROOT . '/App/Public/Layouts/public/navbar.php'; ?>
 <div class="admin-layout">
     <aside class="admin-sidebar">
@@ -70,3 +73,5 @@
         </section>
     </main>
 </div>
+
+<?php require APP_ROOT . '/App/Public/Layouts/admin/foot.php'; ?>

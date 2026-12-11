@@ -1,6 +1,8 @@
-
-<link rel="stylesheet" href="/App/Public/CSS/style.css?v=2">
-
+<?php
+$adminTitle = 'Kelola Produk';
+$adminExtraCss = [];
+require APP_ROOT . '/App/Public/Layouts/admin/head.php';
+?>
 <?php require_once APP_ROOT . '/App/Public/Layouts/public/navbar.php'; ?>
 
 <div class="admin-layout">
@@ -110,9 +112,9 @@
 
                                     <tr>
 
-                                        <td><?= $no++ ?></td>
+                                        <td data-label="No" class="cell-no"><?= $no++ ?></td>
 
-                                        <td>
+                                        <td data-label="Foto" class="cell-photo">
                                             <img
                                                 class="admin-product-photo"
                                                 src="/App/Public/Uploads/<?= htmlspecialchars($product['foto']) ?>"
@@ -120,23 +122,23 @@
                                             >
                                         </td>
 
-                                        <td>
+                                        <td data-label="Kategori">
                                             <?= htmlspecialchars($product['kategori'] ?? '-') ?>
                                         </td>
 
-                                        <td>
+                                        <td data-label="Nama Produk" class="cell-title">
                                             <?= htmlspecialchars($product['nama_produk']) ?>
                                         </td>
 
-                                        <td>
+                                        <td data-label="Merek">
                                             <?= htmlspecialchars($product['merek']) ?>
                                         </td>
 
-                                        <td>
+                                        <td data-label="Harga">
                                             Rp <?= number_format($product['harga'], 0, ',', '.') ?>
                                         </td>
 
-                                        <td>
+                                        <td data-label="Stok">
                                             <span class="admin-stock <?= (int) $product['stok'] <= 2 ? 'low' : '' ?>">
                                                 <?= (int) $product['stok'] <= 0
                                                     ? 'Habis'
@@ -144,11 +146,11 @@
                                             </span>
                                         </td>
 
-                                        <td>
+                                        <td data-label="Kondisi">
                                             <?= htmlspecialchars($product['kondisi']) ?>
                                         </td>
 
-                                        <td>
+                                        <td data-label="Aksi" class="cell-actions">
 
                                             <div class="admin-product-actions">
 
@@ -204,3 +206,5 @@
     </main>
 
 </div>
+
+<?php require APP_ROOT . '/App/Public/Layouts/admin/foot.php'; ?>
