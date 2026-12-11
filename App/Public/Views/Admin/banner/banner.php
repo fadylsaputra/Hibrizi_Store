@@ -1,0 +1,168 @@
+<link rel="stylesheet" href="/App/Public/CSS/style.css?v=2">
+
+<?php require_once APP_ROOT . '/App/Public/Layouts/public/navbar.php'; ?>
+
+<div class="admin-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="admin-sidebar">
+
+        <div class="sidebar-heading">Menu Admin</div>
+
+        <nav class="sidebar-menu">
+            <a href="index.php?action=dashboard">
+                <span>▦</span> Dashboard
+            </a>
+
+            <a href="index.php?action=products-admin">
+                <span>▣</span> Kelola Produk
+            </a>
+
+            <a href="index.php?action=banners" class="active">
+                <span>▧</span> Kelola Banner
+            </a>
+
+            <a href="index.php?action=testimonials">
+                <span>♡</span> Kelola Testimoni
+            </a>
+
+            <a href="index.php?action=orders-admin">
+                <span>▤</span> Kelola Orderan
+            </a>
+            
+        </nav>
+
+        <div class="sidebar-divider"></div>
+
+        <div class="sidebar-heading">Pintasan</div>
+
+        <nav class="sidebar-menu">
+            <a href="index.php?action=create-product">
+                <span>＋</span> Tambah Produk
+            </a>
+
+            <a href="index.php?action=create-banner">
+                <span>＋</span> Tambah Banner
+            </a>
+        </nav>
+
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <main class="admin-main">
+
+        <div class="admin-banners">
+
+            <div class="admin-banners-header">
+                <div>
+                    <h2>Manajemen Banner</h2>
+                    <p>Kelola gambar banner yang ditampilkan pada halaman toko.</p>
+                </div>
+
+                <a href="index.php?action=create-banner" class="admin-add-button">
+                    + Tambah Banner
+                </a>
+            </div>
+
+            <div class="admin-banner-table-card">
+
+                <div class="admin-banner-table-scroll">
+
+                    <table class="admin-banners-table">
+
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Gambar</th>
+                                <th>Judul</th>
+                                <th>Jenis</th>
+                                <th>Status</th>
+                                <th>Urutan</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            <?php foreach ($banners as $index => $banner): ?>
+
+                                <tr>
+                                    <td><?= $index + 1 ?></td>
+
+                                    <td>
+                                        <img
+                                            src="/App/Public/Uploads/Banner/<?= htmlspecialchars($banner['gambar']) ?>"
+                                            class="admin-banner-photo"
+                                            alt="Banner <?= htmlspecialchars($banner['judul']) ?>"
+                                        >
+                                    </td>
+
+                                    <td>
+                                        <?= htmlspecialchars($banner['judul']) ?>
+                                    </td>
+
+                                    <td>
+                                        <?= htmlspecialchars($banner['jenis']) ?>
+                                    </td>
+
+                                    <td>
+                                        <span class="admin-banner-status">
+                                            <?= htmlspecialchars($banner['status']) ?>
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <?= htmlspecialchars($banner['urutan']) ?>
+                                    </td>
+
+                                    <td>
+                                        <div class="admin-banner-actions">
+
+                                            <a
+                                                href="index.php?action=edit-banner&id=<?= (int) $banner['id'] ?>"
+                                                class="admin-banner-edit"
+                                            >
+                                                Edit
+                                            </a>
+
+                                            <form
+                                                action="index.php?action=delete-banner&id=<?= (int) $banner['id'] ?>"
+                                                method="POST"
+                                                class="admin-banner-delete-form"
+                                                onsubmit="return confirm('Yakin ingin menghapus banner ini?')"
+                                            >
+                                                <button
+                                                    type="submit"
+                                                    class="admin-banner-delete"
+                                                >
+                                                    Hapus
+                                                </button>
+                                            </form>
+
+                                        </div>
+                                    </td>
+                                </tr>
+
+                            <?php endforeach; ?>
+
+                            <?php if (empty($banners)): ?>
+                                <tr>
+                                    <td colspan="7" class="admin-banner-empty">
+                                        Belum ada banner.
+                                    </td>
+                                </tr>
+                            <?php endif; ?>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</div>

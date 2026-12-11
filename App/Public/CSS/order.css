@@ -1,0 +1,326 @@
+/*=========================================
+   HALAMAN PEMESANAN (form & detail pesanan)
+=========================================*/
+.ord-page {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 32px 20px 56px;
+}
+.ord-title {
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+.ord-subtitle {
+    color: #6b7788;
+    font-size: 14px;
+    margin-bottom: 22px;
+}
+/*---------- Langkah ----------*/
+.ord-steps {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 26px;
+    font-size: 13px;
+    color: #8a95a5;
+    flex-wrap: wrap;
+}
+.ord-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+}
+.ord-step-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e3e9f2;
+    color: #6b7788;
+    font-size: 12px;
+}
+.ord-step.done .ord-step-num,
+.ord-step.active .ord-step-num {
+    background: #2458b8;
+    color: #fff;
+}
+.ord-step.active,
+.ord-step.done {
+    color: #172033;
+}
+.ord-step-line {
+    width: 36px;
+    height: 2px;
+    background: #d5dce8;
+}
+/*---------- Layout & kartu ----------*/
+.ord-layout {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 24px;
+    align-items: start;
+}
+.ord-card {
+    background: #fff;
+    border: 1px solid #e8edf4;
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 2px 10px rgba(23, 32, 51, 0.04);
+}
+.ord-card + .ord-card {
+    margin-top: 18px;
+}
+.ord-card-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #eef2f7;
+}
+.ord-sticky {
+    position: sticky;
+    top: 20px;
+}
+/*---------- Form ----------*/
+.ord-field {
+    margin-bottom: 18px;
+}
+.ord-field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+.ord-field input,
+.ord-field textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #d5dce8;
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fbfcfe;
+    transition: border-color .15s, box-shadow .15s;
+}
+.ord-field textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+.ord-field input:focus,
+.ord-field textarea:focus {
+    outline: none;
+    border-color: #2458b8;
+    box-shadow: 0 0 0 3px rgba(36, 88, 184, .12);
+    background: #fff;
+}
+.ord-hint {
+    font-size: 12px;
+    color: #8a95a5;
+    margin-top: 5px;
+}
+.ord-error {
+    background: #fdecec;
+    color: #b42318;
+    border: 1px solid #f5c2c0;
+    border-radius: 10px;
+    padding: 11px 14px;
+    margin-bottom: 18px;
+    font-size: 14px;
+}
+.ord-btn {
+    display: block;
+    width: 100%;
+    padding: 14px 20px;
+    border: 0;
+    border-radius: 10px;
+    background: #2458b8;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition: background .2s;
+}
+.ord-btn:hover {
+    background: #19458f;
+}
+.ord-btn.secondary {
+    background: #fff;
+    color: #2458b8;
+    border: 1px solid #2458b8;
+}
+.ord-btn.secondary:hover {
+    background: #f0f5ff;
+}
+.ord-back {
+    display: inline-block;
+    margin-top: 16px;
+    color: #2458b8;
+    font-size: 14px;
+}
+/*---------- Ringkasan produk ----------*/
+.ord-product {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+.ord-product img {
+    width: 88px;
+    height: 88px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid #eef2f7;
+    flex-shrink: 0;
+}
+.ord-product-name {
+    font-weight: 600;
+    line-height: 1.35;
+    margin-bottom: 8px;
+}
+.ord-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.ord-chip {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    background: #eef3fb;
+    color: #2458b8;
+}
+.ord-rows {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px dashed #d5dce8;
+}
+.ord-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    font-size: 14px;
+    padding: 5px 0;
+}
+.ord-row span:first-child {
+    color: #6b7788;
+}
+.ord-row.total {
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid #eef2f7;
+    font-size: 17px;
+    font-weight: 700;
+}
+.ord-row.total span:first-child {
+    color: #172033;
+}
+.ord-row.total span:last-child {
+    color: #2458b8;
+}
+.ord-note {
+    margin-top: 14px;
+    font-size: 12px;
+    color: #6b7788;
+    background: #f5f8fc;
+    border-radius: 8px;
+    padding: 10px 12px;
+}
+/*---------- Halaman sukses ----------*/
+.ord-success-head {
+    text-align: center;
+    margin-bottom: 26px;
+}
+.ord-check {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: #e7f7ed;
+    color: #16a34a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: 700;
+}
+.ord-success-head h1 {
+    font-size: 24px;
+    margin-bottom: 4px;
+}
+.ord-success-head p {
+    color: #6b7788;
+    font-size: 14px;
+}
+.ord-narrow {
+    max-width: 640px;
+    margin: 0 auto;
+}
+.ord-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #eef2f7;
+}
+.ord-meta-id {
+    font-size: 13px;
+    color: #6b7788;
+}
+.ord-meta-id strong {
+    display: block;
+    font-size: 18px;
+    color: #172033;
+}
+.ord-status {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: #fff4dc;
+    color: #a15c00;
+}
+.ord-info {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 10px 16px;
+    font-size: 14px;
+}
+.ord-info dt {
+    color: #6b7788;
+}
+.ord-info dd {
+    font-weight: 500;
+    word-break: break-word;
+}
+.ord-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 22px;
+}
+/*---------- Responsive ----------*/
+@media (max-width: 800px) {
+    .ord-layout {
+        grid-template-columns: 1fr;
+    }
+    .ord-sticky {
+        position: static;
+        order: -1;
+    }
+    .ord-info {
+        grid-template-columns: 1fr;
+        gap: 2px;
+    }
+    .ord-info dd {
+        margin-bottom: 10px;
+    }
+    .ord-actions {
+        flex-direction: column;
+    }
+}

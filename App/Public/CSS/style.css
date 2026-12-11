@@ -1,0 +1,13 @@
+/*Main stylesheet: import files in this order to preserve the original cascade.*/
+@import url('/App/Public/CSS/01-base-navigation.css');
+@import url('/App/Public/CSS/02-promo-banner.css');
+@import url('/App/Public/CSS/03-public-catalog.css');
+@import url('/App/Public/CSS/04-admin-dashboard.css');
+@import url('/App/Public/CSS/05-category-pages.css');
+@import url('/App/Public/CSS/06-admin-layout.css');
+@import url('/App/Public/CSS/07-admin-management.css');
+@import url('/App/Public/CSS/08-banner-slider.css');
+@import url('/App/Public/CSS/09-navbar-responsive.css');
+@import url('/App/Public/CSS/10-premium-theme.css');
+@import url('/App/Public/CSS/pages/product-card.css');
+@import url('/App/Public/CSS/pages/admin-testimonials.css');

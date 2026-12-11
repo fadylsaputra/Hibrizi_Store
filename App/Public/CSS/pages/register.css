@@ -1,0 +1,175 @@
+
+/* ==============================
+   REGISTER PAGE
+============================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #f4f6fb;
+    padding: 20px;
+    color: #1e293b;
+}
+
+/* Container */
+
+.register-container {
+    width: 100%;
+    max-width: 430px;
+    background: #ffffff;
+    padding: 40px 35px;
+    border-radius: 16px;
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.08);
+}
+
+/* Heading */
+
+.register-container h2 {
+    font-size: 28px;
+    font-weight: 700;
+    text-align: center;
+    color: #172554;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    text-align: center;
+    font-size: 14px;
+    color: #64748b;
+    margin-bottom: 30px;
+    line-height: 1.6;
+}
+
+/* Form */
+
+.register-container form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.register-container input {
+    width: 100%;
+    height: 48px;
+    padding: 0 15px;
+    border: 1px solid #dbe1ea;
+    border-radius: 9px;
+    outline: none;
+    font-size: 14px;
+    color: #1e293b;
+    background: #ffffff;
+    transition: 0.25s ease;
+}
+
+.register-container input::placeholder {
+    color: #94a3b8;
+}
+
+.register-container input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* Button */
+
+.register-container button {
+    height: 48px;
+    margin-top: 5px;
+    border: none;
+    border-radius: 9px;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+
+.register-container button:hover {
+    background: #1d4ed8;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(37, 99, 235, 0.2);
+}
+
+.register-container button:active {
+    transform: translateY(0);
+}
+
+/* Register Message */
+
+.register-container p:not(.subtitle) {
+    margin-top: 18px;
+    padding: 12px;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 13px;
+    text-align: center;
+    line-height: 1.5;
+}
+
+/* Login Link */
+
+.login-link {
+    margin-top: 25px;
+    text-align: center;
+    font-size: 14px;
+    color: #64748b;
+}
+
+.login-link a {
+    color: #2563eb;
+    font-weight: 600;
+    text-decoration: none;
+    margin-left: 3px;
+    transition: 0.2s ease;
+}
+
+.login-link a:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+}
+
+/* ==============================
+   RESPONSIVE MOBILE
+============================== */
+
+@media (max-width: 480px) {
+
+    body {
+        padding: 15px;
+        align-items: center;
+    }
+
+    .register-container {
+        padding: 30px 22px;
+        border-radius: 13px;
+    }
+
+    .register-container h2 {
+        font-size: 24px;
+    }
+
+    .subtitle {
+        font-size: 13px;
+        margin-bottom: 25px;
+    }
+
+    .register-container input {
+        height: 46px;
+        font-size: 14px;
+    }
+
+    .register-container button {
+        height: 46px;
+    }
+}

@@ -1,0 +1,119 @@
+/*=========================================
+   NAVBAR MOBILE
+=========================================*/
+@media (max-width: 768px) {
+    .navbar {
+        padding: 14px 16px;
+        gap: 12px;
+    }
+    .logo {
+        font-size: 19px;
+    }
+    .nav-account {
+        gap: 12px;
+        margin-left: auto;
+        font-size: 13px;
+    }
+    .nav-menu {
+        order: 2;
+        width: 100%;
+        justify-content: center;
+        gap: 24px;
+        padding: 8px 0;
+        font-size: 14px;
+    }
+    .nav-search {
+        order: 3;
+        flex: 0 0 100%;
+        width: 100%;
+        max-width: none;
+        gap: 8px;
+    }
+    .nav-search input {
+        height: 42px;
+        font-size: 13px;
+    }
+    .nav-search button {
+        height: 42px;
+        padding: 0 18px;
+    }
+}
+/*=========================================
+   KATALOG PRODUK - 2 KOLOM MOBILE
+=========================================*/
+@media (max-width: 768px) {
+    .product-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 12px;
+        width: 100%;
+        padding: 12px;
+        box-sizing: border-box;
+    }
+    .product-card {
+        min-width: 0;
+        width: 100%;
+        padding: 10px;
+        border-radius: 14px;
+        box-sizing: border-box;
+    }
+    .product-card img {
+        width: 100%;
+        height: 125px;
+        object-fit: contain;
+        border-radius: 8px;
+    }
+    .product-card h3 {
+        font-size: 14px;
+        margin: 10px 0 5px;
+    }
+    .product-card p {
+        font-size: 11px;
+        line-height: 1.5;
+        margin: 5px 0;
+    }
+    .product-card h4 {
+        font-size: 14px;
+        margin: 8px 0;
+    }
+    .product-card .detail-link {
+        display: block;
+        width: 100%;
+        padding: 9px 4px;
+        font-size: 11px;
+        text-align: center;
+        box-sizing: border-box;
+    }
+    .catalog-header {
+        padding: 20px 16px;
+    }
+    .catalog-header h1 {
+        font-size: 22px;
+    }
+    .catalog-header p {
+        font-size: 13px;
+    }
+}
+/*=========================================
+   MERAPIKAN POSISI TOMBOL DETAIL PRODUK
+=========================================*/
+@media (max-width: 768px) {
+    .product-container {
+        align-items: stretch;
+    }
+    .product-card {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        box-sizing: border-box;
+    }
+    .product-card .detail-link {
+        margin-top: auto;
+        width: 100%;
+        min-height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+    }
+}

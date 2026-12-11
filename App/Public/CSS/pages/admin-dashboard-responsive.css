@@ -1,0 +1,39 @@
+/* Responsif khusus area dashboard admin; tidak mengubah desain navbar publik. */
+.admin-layout,
+.admin-main,
+.dash { min-width: 0; max-width: 100%; }
+.admin-layout { width: 100%; overflow-x: clip; }
+.admin-sidebar { box-sizing: border-box; }
+.admin-main { box-sizing: border-box; }
+.dash { width: 100%; box-sizing: border-box; }
+.dash-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dash-card { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .admin-layout { align-items: stretch; }
+  .admin-sidebar { width: 220px; }
+  .admin-main { padding: 24px 20px; }
+  .dash { padding: 24px 2%; }
+  .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+}
+@media (max-width: 650px) {
+  .admin-layout { display: flex; flex-direction: column; }
+  .admin-sidebar { width: 100%; padding: 12px 12px 14px; border-right: 0; border-bottom: 1px solid #e8edf4; }
+  .sidebar-heading { margin: 4px 4px 9px; font-size: 11px; }
+  .sidebar-menu { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; padding: 2px 1px 8px; -webkit-overflow-scrolling: touch; }
+  .sidebar-menu a { flex: 0 0 auto; white-space: nowrap; justify-content: flex-start; padding: 10px 12px; font-size: 12px; }
+  .sidebar-divider { display: none; }
+  .admin-main { width: 100%; padding: 14px 12px 28px; }
+  .dash { width: 100%; padding: 12px 2px; }
+  .dash-header { margin-bottom: 18px; }
+  .dash-header h2 { font-size: 22px; line-height: 1.25; }
+  .dash-header p { font-size: 13px; line-height: 1.5; }
+  .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 16px 0 24px; }
+  .dash-card { padding: 15px 13px; border-radius: 11px; }
+  .dash-card span { font-size: 12px; line-height: 1.4; margin-bottom: 8px; }
+  .dash-card strong { font-size: clamp(21px, 7vw, 28px); }
+  .dash-links { display: grid; grid-template-columns: 1fr; gap: 9px; }
+  .dash-links a { width: 100%; box-sizing: border-box; }
+}
+@media (max-width: 360px) {
+  .dash-grid { grid-template-columns: 1fr; }
+}

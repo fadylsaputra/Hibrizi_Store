@@ -1,0 +1,136 @@
+/*Extracted from App/Public/Views/detailProduk.php; declarations preserved.*/
+/*DETAIL PRODUK - minimalis*/
+.detail-wrap {
+    max-width: 900px;
+    margin: 36px auto 56px;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 40px;
+    align-items: start;
+}
+.detail-photo {
+    background: #fff;
+    border: 1px solid #e8edf4;
+    border-radius: 14px;
+    padding: 12px;
+}
+.detail-photo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 8px;
+}
+.detail-info h1 {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 6px;
+}
+.detail-price {
+    font-size: 22px;
+    font-weight: 700;
+    color: #2458b8;
+    margin-bottom: 10px;
+}
+.badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 11px;
+    border-radius: 20px;
+}
+.badge-ok {
+    background: #e7f7ed;
+    color: #16803c;
+}
+.badge-out {
+    background: #fdecec;
+    color: #b42318;
+}
+.detail-info h3 {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #6b7788;
+    margin: 26px 0 8px;
+}
+.spec-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+.spec-table th,
+        .spec-table td {
+    padding: 9px 0;
+    border-bottom: 1px solid #eef2f7;
+    text-align: left;
+}
+.spec-table th {
+    width: 40%;
+    font-weight: 400;
+    color: #6b7788;
+}
+.spec-table td {
+    font-weight: 500;
+}
+.detail-info p {
+    font-size: 14px;
+    color: #4a5568;
+}
+/*TOMBOL PEMESANAN*/
+.order-button {
+    display: block;
+    width: 100%;
+    padding: 13px 20px;
+    margin-top: 26px;
+    background: #2458b8;
+    color: #fff;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 600;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .2s ease;
+}
+.order-button:hover {
+    background: #19458f;
+}
+.order-button.disabled {
+    background: #b8bfca;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+.back-link {
+    display: inline-block;
+    margin-top: 16px;
+    font-size: 14px;
+    color: #2458b8;
+}
+@media (max-width: 720px) {
+    .detail-wrap {
+        grid-template-columns: 1fr;
+        gap: 22px;
+        margin-top: 22px;
+    }
+    .detail-photo {
+        max-width: 340px;
+    }
+}
+
+/* Penyesuaian detail produk untuk layar kecil */
+.detail-wrap, .recommended-section { box-sizing: border-box; width: 100%; }
+.detail-wrap { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
+.detail-photo, .detail-info { min-width: 0; }
+.detail-photo img { max-width: 100%; height: auto; }
+.spec-table { table-layout: fixed; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .detail-wrap { grid-template-columns: minmax(0, 1fr); width: 100%; padding: 0 16px; }
+  .detail-photo { width: 100%; max-width: 360px; margin: 0 auto; }
+  .detail-info { width: 100%; }
+  .detail-info h1 { font-size: 21px; overflow-wrap: anywhere; }
+  .recommended-section { padding-left: 16px; padding-right: 16px; overflow: hidden; }
+}

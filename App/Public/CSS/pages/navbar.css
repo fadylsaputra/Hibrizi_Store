@@ -1,0 +1,115 @@
+/*Extracted from App/Public/Layouts/public/navbar.php; declarations preserved.*/
+.navbar {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: nowrap;
+    padding: 16px 32px;
+    background: #fff;
+    border-bottom: 1px solid #ddd;
+}
+.logo {
+    font-size: 22px;
+    font-weight: bold;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.nav-menu,
+.nav-account {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.navbar a {
+    text-decoration: none;
+    color: #333;
+}
+/*AREA PENCARIAN*/
+.nav-search {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1;
+    max-width: 480px;
+    min-width: 190px;
+    margin: 0 auto;
+}
+.nav-search input {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 10px 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 14px;
+    box-sizing: border-box;
+}
+.nav-search button {
+    height: 42px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 8px;
+    background: #2458b8;
+    color: #fff;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.nav-search .filter-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: #fff;
+    color: #2458b8;
+    border: 1px solid #2458b8;
+    font-weight: 600;
+}
+.nav-search .filter-toggle:hover {
+    background: #f0f5ff;
+}
+/*RESPONSIVE*/
+@media (max-width: 900px) {
+    .navbar {
+        flex-wrap: wrap;
+        gap: 14px;
+        padding: 14px;
+    }
+    .nav-search {
+        order: 4;
+        flex-basis: 100%;
+        max-width: none;
+    }
+    .nav-menu {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+    }
+    .nav-account {
+        margin-left: auto;
+    }
+}
+
+.navbar .logo {
+    display: flex;
+    align-items: center;
+}
+
+.navbar .logo a {
+    display: flex;
+    align-items: center;
+}
+
+.navbar .logo img {
+    width: 90px;
+    height: 75px;
+    object-fit: contain;
+    display: block;
+}
+
+/* POSISI AKUN DI SEBELAH KANAN */
+.navbar .nav-account {
+    margin-left: auto;
+}
