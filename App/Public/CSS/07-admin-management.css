@@ -240,6 +240,32 @@
 .admin-stock.low {
     color: #dc4242;
 }
+/* Label stok: hijau = tersedia, merah = habis */
+.admin-stock.in-stock,
+.admin-stock.out-of-stock {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+.admin-stock.in-stock {
+    background: #dcfce7;
+    color: #15803d;
+}
+.admin-stock.out-of-stock {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+.admin-search-info {
+    margin-top: 6px;
+    font-size: 13px;
+}
+.admin-search-info a {
+    margin-left: 6px;
+    color: #2458b8;
+    font-weight: 600;
+}
 .admin-product-actions {
     display: flex;
     align-items: center;

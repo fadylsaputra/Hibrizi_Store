@@ -40,6 +40,11 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                 Kelola Orderan
             </a>
 
+            <a href="index.php?action=laporan-penjualan">
+                <span>▥</span>
+                Laporan Penjualan
+            </a>
+
         </nav>
 
         <div class="sidebar-divider"></div>

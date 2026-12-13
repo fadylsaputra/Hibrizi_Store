@@ -370,3 +370,59 @@ body.admin-page img { max-width: 100%; }
     body.admin-page .admin-products-table tbody tr { grid-template-columns: 64px minmax(0, 1fr); }
     body.admin-page .admin-product-photo { width: 64px; height: 64px; }
 }
+
+/*---------- Badge & toast notifikasi pesanan ----------*/
+.notif-badge {
+    display: inline-block;
+    min-width: 18px;
+    margin-left: 8px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: #dc4242;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    vertical-align: middle;
+    animation: notif-pulse 2s ease-in-out infinite;
+}
+.notif-badge[hidden] { display: none; }
+@keyframes notif-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(220, 66, 66, .5); }
+    50% { box-shadow: 0 0 0 5px rgba(220, 66, 66, 0); }
+}
+.notif-toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    max-width: 320px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: #172033;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+    transform: translateY(20px);
+    opacity: 0;
+    transition: opacity .3s, transform .3s;
+    z-index: 9999;
+}
+.notif-toast.show { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .notif-badge { animation: none; } }
+
+/* HIBRIZI MOBILE WRAP NO SLIDER */
+body.admin-page, body.admin-page .admin-layout, body.admin-page .admin-main { max-width: 100%; overflow-x: clip !important; }
+@media (max-width: 768px) {
+    body.admin-page .admin-sidebar { position: static; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; overflow-x: visible; background: #ffffff; }
+    body.admin-page .sidebar-menu { display: flex; flex-wrap: wrap; width: 100%; gap: 8px; }
+    body.admin-page .sidebar-menu + .sidebar-menu { padding-left: 0; padding-top: 8px; border-left: 0; border-top: 1px solid #eceef6; }
+    body.admin-page .sidebar-menu a { flex: 1 1 calc(50% - 8px); justify-content: center; text-align: center; padding: 10px; font-size: 12.5px; }
+    body.admin-page .order-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    body.admin-page .order-filters a { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; text-align: left; }
+    body.admin-page .order-table tbody tr { border-radius: 16px; padding: 16px 14px; }
+    body.admin-page .status-form { grid-template-columns: 1fr; }
+    body.admin-page .status-form button { width: 100%; }
+}

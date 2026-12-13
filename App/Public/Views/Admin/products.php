@@ -38,6 +38,11 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                 Kelola Orderan
             </a>
 
+            <a href="index.php?action=laporan-penjualan">
+                <span>▥</span>
+                Laporan Penjualan
+            </a>
+
         </nav>
 
         <div class="sidebar-divider"></div>
@@ -70,6 +75,13 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                 <div>
                     <h2>Manajemen Produk</h2>
                     <p>Daftar semua produk yang tersedia di toko Hibrizi.</p>
+                    <?php if (($searchQuery ?? '') !== ''): ?>
+                        <p class="admin-search-info">
+                            Hasil pencarian "<strong><?= htmlspecialchars($searchQuery) ?></strong>":
+                            <?= count($products) ?> produk ditemukan.
+                            <a href="index.php?action=products-admin">Tampilkan semua</a>
+                        </p>
+                    <?php endif; ?>
                 </div>
 
                 <a
@@ -139,10 +151,9 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                                         </td>
 
                                         <td data-label="Stok">
-                                            <span class="admin-stock <?= (int) $product['stok'] <= 2 ? 'low' : '' ?>">
-                                                <?= (int) $product['stok'] <= 0
-                                                    ? 'Habis'
-                                                    : (int) $product['stok'] . ' Unit' ?>
+                                            <?php $stok = (int) $product['stok']; ?>
+                                            <span class="admin-stock <?= $stok > 0 ? 'in-stock' : 'out-of-stock' ?>">
+                                                <?= $stok > 0 ? $stok . ' Unit' : 'Habis' ?>
                                             </span>
                                         </td>
 
@@ -187,7 +198,7 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
 
                                 <tr>
                                     <td colspan="9" class="admin-empty-row">
-                                        Belum ada produk.
+                                        <?= ($searchQuery ?? '') !== '' ? 'Produk tidak ditemukan.' : 'Belum ada produk.' ?>
                                     </td>
                                 </tr>
 

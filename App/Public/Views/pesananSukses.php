@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pesanan Berhasil - Hibrizi Store</title>
     <?php require_once APP_ROOT . '/App/Public/Layouts/public/header.php'; ?>
-    <link rel="stylesheet" href="/App/Public/CSS/order.css">
+    <link rel="stylesheet" href="/App/Public/CSS/order.css?v=2">
 </head>
 <body>
 
@@ -24,7 +24,11 @@
     <div class="ord-success-head">
         <div class="ord-check">&#10003;</div>
         <h1>Pesanan Berhasil Dibuat</h1>
-        <p>Terima kasih! Kami akan menghubungi Anda melalui nomor HP untuk konfirmasi.</p>
+        <?php if (($order['metode_pembayaran'] ?? 'COD') === 'Transfer'): ?>
+            <p>Terima kasih! Bukti pembayaran Anda sudah kami terima dan akan diperiksa admin sebelum pesanan dikonfirmasi.</p>
+        <?php else: ?>
+            <p>Terima kasih! Kami akan menghubungi Anda melalui nomor HP untuk konfirmasi. Pembayaran dilakukan di tempat (COD).</p>
+        <?php endif; ?>
     </div>
 
     <div class="ord-narrow">
@@ -53,6 +57,10 @@
                     <span>Tanggal pesanan</span>
                     <span><?= date('d M Y, H:i', strtotime($order['created_at'])) ?></span>
                 </div>
+                <div class="ord-row">
+                    <span>Metode pembayaran</span>
+                    <span><span class="ord-pay-badge"><?= htmlspecialchars($order['metode_pembayaran'] ?? 'COD') ?></span></span>
+                </div>
                 <div class="ord-row total">
                     <span>Total</span>
                     <span>Rp <?= number_format($order['harga'], 0, ',', '.') ?></span>
@@ -73,8 +81,9 @@
         </div>
 
         <div class="ord-actions">
-            <a class="ord-btn" href="index.php?action=beranda">Kembali ke Beranda</a>
-            <a class="ord-btn secondary" href="index.php?action=detail-produk&id=<?= (int) $order['product_id'] ?>">Lihat Produk</a>
+            <a class="ord-btn" href="index.php?action=pesanan-detail&id=<?= (int) $order['id'] ?>">Lacak Pesanan</a>
+            <a class="ord-btn secondary" href="index.php?action=profil&tab=pesanan">Semua Pesanan Saya</a>
+            <a class="ord-btn secondary" href="index.php?action=beranda">Beranda</a>
         </div>
 
     </div>

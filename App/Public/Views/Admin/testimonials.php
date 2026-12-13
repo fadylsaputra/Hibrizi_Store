@@ -13,6 +13,7 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
             <a href="index.php?action=banners"><span>▧</span> Kelola Banner</a>
             <a href="index.php?action=testimonials" class="active"><span>♡</span> Kelola Testimoni</a>
             <a href="index.php?action=orders-admin"><span>▤</span> Kelola Orderan</a>
+            <a href="index.php?action=laporan-penjualan"><span>▥</span> Laporan Penjualan</a>
         </nav>
         <div class="sidebar-divider"></div>
         <div class="sidebar-heading">Pintasan</div>

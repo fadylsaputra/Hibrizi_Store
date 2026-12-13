@@ -6,7 +6,7 @@ $productWebp = pathinfo($productPhoto, PATHINFO_FILENAME) . '.webp';
 $productWebpExists = $productWebp !== '.webp'
     && is_file(APP_ROOT . '/App/Public/Uploads/' . $productWebp);
 $productJson = htmlspecialchars(
-    json_encode($product, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP),
+    json_encode(array_diff_key($product, ['harga_modal' => true]), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP),
     ENT_QUOTES,
     'UTF-8'
 );

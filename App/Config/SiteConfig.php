@@ -31,3 +31,27 @@ if (!function_exists('hibrizi_whatsapp_url')) {
         return 'https://wa.me/' . $number . '?text=' . rawurlencode($text);
     }
 }
+
+
+/**
+ * Rekening toko untuk pembayaran via transfer.
+ * GANTI dengan data rekening yang asli, atau set lewat environment variable
+ * HIBRIZI_BANK_NAME, HIBRIZI_BANK_ACCOUNT, dan HIBRIZI_BANK_HOLDER.
+ */
+if (!function_exists('hibrizi_config_env')) {
+    function hibrizi_config_env(string $key, string $fallback): string
+    {
+        $value = getenv($key);
+        return $value !== false && $value !== '' ? $value : $fallback;
+    }
+}
+
+if (!defined('HIBRIZI_BANK_NAME')) {
+    define('HIBRIZI_BANK_NAME', hibrizi_config_env('HIBRIZI_BANK_NAME', 'Bank BCA'));
+}
+if (!defined('HIBRIZI_BANK_ACCOUNT')) {
+    define('HIBRIZI_BANK_ACCOUNT', hibrizi_config_env('HIBRIZI_BANK_ACCOUNT', '1234567890'));
+}
+if (!defined('HIBRIZI_BANK_HOLDER')) {
+    define('HIBRIZI_BANK_HOLDER', hibrizi_config_env('HIBRIZI_BANK_HOLDER', 'Hibrizi Store'));
+}

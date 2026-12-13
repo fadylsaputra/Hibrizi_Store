@@ -4,6 +4,9 @@ if (!defined('APP_ROOT')) {
     define('APP_ROOT', __DIR__);
 }
 
+// Jam toko (WITA); koneksi database juga memakai +08:00 (lihat DatabaseConfig).
+date_default_timezone_set('Asia/Makassar');
+
 session_start();
 
 require_once APP_ROOT . '/App/Controller/ViewController.php';
@@ -15,16 +18,17 @@ $authController = new AuthController();
 $action = $_GET['action'] ?? 'index';
 $method = $_SERVER['REQUEST_METHOD'];
 
-// Route yang hanya boleh diakses admin
-$adminActions = [
+// Route yang hanya boleh diakses admin (juga dipakai navbar untuk menyembunyikan pencarian)
+define('HIBRIZI_ADMIN_ACTIONS', [
     'dashboard',
     'products-admin', 'create-product', 'store-product',
     'edit-product', 'update-product', 'delete-product',
     'banners', 'create-banner', 'store-banner',
     'edit-banner', 'update-banner', 'delete-banner',
-    'orders-admin', 'update-order-status',
+    'orders-admin', 'update-order-status', 'order-notif', 'laporan-penjualan',
     'testimonials', 'store-testimonial', 'update-testimonial-status', 'delete-testimonial'
-];
+]);
+$adminActions = HIBRIZI_ADMIN_ACTIONS;
 
 if (in_array($action, $adminActions, true)) {
 
@@ -93,6 +97,48 @@ switch ($action) {
 
     case 'pesanan-sukses':
         $viewController->orderSuccess();
+        break;
+
+    // Gambar bukti pembayaran (admin atau pemilik pesanan; dicek di controller)
+    case 'bukti-pembayaran':
+        $viewController->paymentProof();
+        break;
+
+    // Profil pelanggan (wajib login, dicek di controller)
+    case 'profil':
+        if ($method === 'GET') {
+            $viewController->profile();
+        } else {
+            http_response_code(405);
+            echo "Method Not Allowed";
+        }
+        break;
+
+    case 'update-profil':
+        if ($method === 'POST') {
+            $viewController->updateProfile();
+        } else {
+            http_response_code(405);
+            echo "Method Not Allowed";
+        }
+        break;
+
+    case 'simpan-alamat':
+        if ($method === 'POST') {
+            $viewController->saveAddress();
+        } else {
+            http_response_code(405);
+            echo "Method Not Allowed";
+        }
+        break;
+
+    case 'pesanan-detail':
+        if ($method === 'GET') {
+            $viewController->orderDetail();
+        } else {
+            http_response_code(405);
+            echo "Method Not Allowed";
+        }
         break;
 
 // User authentication routes
@@ -306,6 +352,29 @@ case 'update-order-status':
 
     break;
 
+
+case 'order-notif':
+
+    if ($method === 'GET') {
+        $viewController->orderNotification();
+    } else {
+        http_response_code(405);
+        echo "Method Not Allowed";
+    }
+
+    break;
+
+// Laporan penjualan
+case 'laporan-penjualan':
+
+    if ($method === 'GET') {
+        $viewController->salesReport();
+    } else {
+        http_response_code(405);
+        echo "Method Not Allowed";
+    }
+
+    break;
 
 // Testimoni pelanggan
 case 'testimonials':

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Buat Pesanan - Hibrizi Store</title>
     <?php require_once APP_ROOT . '/App/Public/Layouts/public/header.php'; ?>
-    <link rel="stylesheet" href="/App/Public/CSS/order.css">
+    <link rel="stylesheet" href="/App/Public/CSS/order.css?v=2">
 </head>
 <body>
 
@@ -34,7 +34,20 @@
                 <div class="ord-error"><?= htmlspecialchars($error) ?></div>
             <?php endif; ?>
 
-            <form action="index.php?action=simpan-pesanan" method="POST">
+            <?php if (!empty($usingSavedAddress)): ?>
+                <div class="ord-saved">
+                    Data di bawah diisi otomatis dari alamat tersimpan di profil Anda.
+                    <a href="index.php?action=profil&amp;tab=alamat&amp;return=<?= rawurlencode('index.php?action=buat-pesanan&id=' . (int) $product['id']) ?>">Ubah alamat</a>
+                </div>
+            <?php elseif (empty($savedAddress)): ?>
+                <div class="ord-saved ord-saved-tip">
+                    Malas mengisi data setiap kali memesan?
+                    <a href="index.php?action=profil&amp;tab=alamat&amp;return=<?= rawurlencode('index.php?action=buat-pesanan&id=' . (int) $product['id']) ?>">Simpan alamat di profil</a>
+                    dan data ini akan terisi otomatis.
+                </div>
+            <?php endif; ?>
+
+            <form action="index.php?action=simpan-pesanan" method="POST" enctype="multipart/form-data" id="orderForm">
 
                 <input type="hidden" name="order_token" value="<?= htmlspecialchars($_SESSION['order_token']) ?>">
                 <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
@@ -58,6 +71,54 @@
                     <label for="alamat">Alamat Lengkap</label>
                     <textarea id="alamat" name="alamat" maxlength="500" required
                               placeholder="Jalan, nomor rumah, kelurahan, kecamatan, kota, kode pos"><?= htmlspecialchars($old['alamat']) ?></textarea>
+                </div>
+
+                <!-- METODE PEMBAYARAN -->
+                <div class="ord-field">
+                    <label>Metode Pembayaran</label>
+                    <div class="ord-pay-options">
+                        <label class="ord-pay-option">
+                            <input type="radio" name="metode_pembayaran" value="COD"
+                                   <?= ($old['metode'] ?? 'COD') === 'COD' ? 'checked' : '' ?>>
+                            <span>
+                                <strong>COD</strong>
+                                <small>Bayar di tempat saat barang diterima</small>
+                            </span>
+                        </label>
+                        <label class="ord-pay-option">
+                            <input type="radio" name="metode_pembayaran" value="Transfer"
+                                   <?= ($old['metode'] ?? '') === 'Transfer' ? 'checked' : '' ?>>
+                            <span>
+                                <strong>Transfer</strong>
+                                <small>Transfer ke rekening toko, kirim bukti bayar</small>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- DETAIL TRANSFER (tampil hanya jika memilih Transfer) -->
+                <div class="ord-transfer" id="transferBox" hidden>
+                    <div class="ord-bank">
+                        <div class="ord-bank-label">Transfer ke rekening</div>
+                        <div class="ord-bank-name"><?= htmlspecialchars(HIBRIZI_BANK_NAME) ?></div>
+                        <div class="ord-bank-number-row">
+                            <span class="ord-bank-number" id="bankNumber"><?= htmlspecialchars(HIBRIZI_BANK_ACCOUNT) ?></span>
+                            <button type="button" class="ord-copy" id="copyBank"
+                                    data-number="<?= htmlspecialchars(preg_replace('/\D+/', '', HIBRIZI_BANK_ACCOUNT)) ?>">Salin</button>
+                        </div>
+                        <div class="ord-bank-holder">a.n. <?= htmlspecialchars(HIBRIZI_BANK_HOLDER) ?></div>
+                        <div class="ord-bank-total">
+                            Jumlah transfer: <strong>Rp <?= number_format($product['harga'], 0, ',', '.') ?></strong>
+                        </div>
+                    </div>
+
+                    <div class="ord-field">
+                        <label for="bukti_pembayaran">Bukti Pembayaran <span class="ord-required">*wajib</span></label>
+                        <input type="file" id="bukti_pembayaran" name="bukti_pembayaran"
+                               accept="image/jpeg,image/png,image/webp">
+                        <div class="ord-hint">Foto/screenshot bukti transfer. Format JPG, PNG, atau WEBP, maksimal 5 MB.</div>
+                        <img id="proofPreview" class="ord-proof-preview" alt="Pratinjau bukti pembayaran" hidden>
+                    </div>
                 </div>
 
                 <button type="submit" class="ord-btn">Kirim Pesanan</button>
@@ -101,12 +162,77 @@
             </div>
 
             <div class="ord-note">
-                Pembayaran dan pengiriman akan dikonfirmasi oleh admin melalui nomor HP Anda.
+                Pesanan dan pembayaran akan dikonfirmasi oleh admin. Untuk Transfer, admin memeriksa bukti pembayaran Anda terlebih dahulu.
             </div>
         </div>
 
     </div>
 </div>
+
+<script>
+(function () {
+    var form = document.getElementById('orderForm');
+    var box = document.getElementById('transferBox');
+    var file = document.getElementById('bukti_pembayaran');
+    var preview = document.getElementById('proofPreview');
+    var copyBtn = document.getElementById('copyBank');
+    var maxBytes = 5 * 1024 * 1024;
+
+    function isTransfer() {
+        var checked = form.querySelector('input[name="metode_pembayaran"]:checked');
+        return checked && checked.value === 'Transfer';
+    }
+
+    function sync() {
+        var transfer = isTransfer();
+        box.hidden = !transfer;
+        file.required = transfer; // transfer wajib kirim bukti
+    }
+
+    form.querySelectorAll('input[name="metode_pembayaran"]').forEach(function (radio) {
+        radio.addEventListener('change', sync);
+    });
+    sync();
+
+    file.addEventListener('change', function () {
+        var f = file.files[0];
+        preview.hidden = true;
+        if (!f) return;
+        if (f.size > maxBytes) {
+            alert('Ukuran file terlalu besar. Maksimal 5 MB.');
+            file.value = '';
+            return;
+        }
+        preview.src = URL.createObjectURL(f);
+        preview.hidden = false;
+    });
+
+    copyBtn.addEventListener('click', function () {
+        var number = copyBtn.dataset.number;
+        var done = function () {
+            copyBtn.textContent = 'Tersalin \u2713';
+            copyBtn.classList.add('copied');
+            setTimeout(function () {
+                copyBtn.textContent = 'Salin';
+                copyBtn.classList.remove('copied');
+            }, 2000);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(number).then(done);
+        } else {
+            // Cadangan untuk HTTP / browser lama
+            var tmp = document.createElement('textarea');
+            tmp.value = number;
+            tmp.style.position = 'fixed';
+            tmp.style.opacity = '0';
+            document.body.appendChild(tmp);
+            tmp.select();
+            try { document.execCommand('copy'); done(); } catch (e) {}
+            document.body.removeChild(tmp);
+        }
+    });
+})();
+</script>
 
 <?php require_once APP_ROOT . '/App/Public/Layouts/public/footer.php'; ?>
 

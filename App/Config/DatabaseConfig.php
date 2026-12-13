@@ -56,6 +56,9 @@ class Database
                 PDO::ATTR_EMULATE_PREPARES => false,
                 PDO::ATTR_PERSISTENT => false,
                 PDO::ATTR_TIMEOUT => 8,
+                // Samakan jam koneksi dengan jam toko (WITA) agar waktu pesanan
+                // tampil konsisten di laporan, halaman admin, dan halaman pelanggan.
+                PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+08:00'",
             ]);
 
             return $this->conn;

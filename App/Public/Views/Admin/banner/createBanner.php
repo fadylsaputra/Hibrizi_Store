@@ -32,6 +32,11 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
             <a href="index.php?action=orders-admin">
                 <span>▤</span> Kelola Orderan
             </a>
+
+            <a href="index.php?action=laporan-penjualan">
+                <span>▥</span>
+                Laporan Penjualan
+            </a>
             
         </nav>
 

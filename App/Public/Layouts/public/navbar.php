@@ -1,5 +1,5 @@
 
-<link rel="stylesheet" href="/App/Public/CSS/pages/navbar.css?v=2">
+<link rel="stylesheet" href="/App/Public/CSS/pages/navbar.css?v=3">
 <link rel="stylesheet" href="/App/Public/CSS/10-premium-theme.css?v=2">
 <link rel="stylesheet" href="/App/Public/CSS/pages/product-features.css?v=3">
 <link rel="stylesheet" href="/App/Public/CSS/pages/filter-panel.css?v=1">
@@ -9,6 +9,10 @@ require_once APP_ROOT . '/App/Models/WishlistModel.php';
 
 $currentAction = $_GET['action'] ?? 'beranda';
 $searchQuery = trim($_GET['q'] ?? '');
+
+// Halaman admin: pencarian disembunyikan, kecuali di Kelola Produk (dipakai untuk cek stok).
+$isAdminPage = in_array($currentAction, defined('HIBRIZI_ADMIN_ACTIONS') ? HIBRIZI_ADMIN_ACTIONS : [], true);
+$isAdminStockSearch = $currentAction === 'products-admin';
 
 $showFilterButton = in_array($currentAction, ['index', 'beranda', 'iphone', 'android'], true);
 
@@ -55,8 +59,8 @@ window.HIBRIZI_WISHLIST = <?= json_encode([
         <a href="index.php?action=wishlist">Wishlist <span class="nav-count" data-count="wishlist"><?= count($wishlistIds) ?></span></a>
     </div>
 
-    <!-- PENCARIAN: SEMBUNYI DI DETAIL PRODUK -->
-    <?php if (!in_array($currentAction, ['detail-produk', 'buat-pesanan', 'wishlist'])): ?>
+    <!-- PENCARIAN: SEMBUNYI DI DETAIL PRODUK & HALAMAN ADMIN (kecuali Kelola Produk) -->
+    <?php if ($isAdminStockSearch || (!$isAdminPage && !in_array($currentAction, ['detail-produk', 'buat-pesanan', 'wishlist']))): ?>
 
         <form action="index.php" method="GET" class="nav-search">
 
@@ -69,11 +73,15 @@ window.HIBRIZI_WISHLIST = <?= json_encode([
             <input
                 type="text"
                 name="q"
-                placeholder="Cari produk, merek, RAM, warna, storage..."
+                placeholder="<?= $isAdminStockSearch ? 'Cek stok: nama produk, merek, warna...' : 'Cari produk, merek, RAM, warna, storage...' ?>"
                 value="<?= htmlspecialchars($searchQuery, ENT_QUOTES, 'UTF-8') ?>"
             >
 
             <button type="submit">Cari</button>
+
+            <?php if ($isAdminStockSearch && $searchQuery !== ''): ?>
+                <a class="nav-search-reset" href="index.php?action=products-admin">Reset</a>
+            <?php endif; ?>
 
             <?php if ($showFilterButton): ?>
                 <button
@@ -103,6 +111,8 @@ window.HIBRIZI_WISHLIST = <?= json_encode([
             <?php if (($_SESSION['user']['role'] ?? '') === 'admin'): ?>
                 <a href="index.php?action=dashboard">Dashboard</a>
             <?php endif; ?>
+
+            <a href="index.php?action=profil"<?= in_array($currentAction, ['profil', 'pesanan-detail'], true) ? ' class="active"' : '' ?>>Profil</a>
 
             <a href="index.php?action=logout">Logout</a>
 

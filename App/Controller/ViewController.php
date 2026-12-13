@@ -5,6 +5,10 @@ require_once APP_ROOT . '/App/Models/BannerModel.php';
 require_once APP_ROOT . '/App/Models/OrderModel.php';
 require_once APP_ROOT . '/App/Models/TestimonialModel.php';
 require_once APP_ROOT . '/App/Models/WishlistModel.php';
+require_once APP_ROOT . '/App/Models/UsersModel.php';
+require_once APP_ROOT . '/App/Models/AddressModel.php';
+require_once APP_ROOT . '/App/Models/ReportModel.php';
+require_once APP_ROOT . '/App/Config/SiteConfig.php';
 
 class ViewController {
 
@@ -296,7 +300,7 @@ class ViewController {
 
         $this->requireLogin('index.php?action=buat-pesanan&id=' . (int) $id);
 
-        [, $product] = $this->getProductOrExit($id);
+        [$db, $product] = $this->getProductOrExit($id);
 
         if ((int) $product['stok'] <= 0) {
             exit("Maaf, stok produk ini sedang habis.");
@@ -305,11 +309,36 @@ class ViewController {
         $_SESSION['order_token'] = bin2hex(random_bytes(32));
 
         $error = $_SESSION['order_error'] ?? '';
-        $old = $_SESSION['old_order'] ?? [
+
+        // Isi otomatis dari alamat tersimpan di profil (jika sudah pernah diisi).
+        $savedAddress = null;
+        try {
+            $savedAddress = (new UserAddress($db))->findByUser((int) $_SESSION['user']['id']);
+        } catch (Throwable $exception) {
+            error_log('[HIBRIZI][ORDER][ADDRESS] ' . $exception->getMessage());
+        }
+
+        $prefill = [
             'nama' => $_SESSION['user']['name'] ?? '',
             'alamat' => '',
-            'no_hp' => ''
+            'no_hp' => '',
+            'metode' => 'COD'
         ];
+        if ($savedAddress) {
+            $prefill = [
+                'nama' => UserAddress::fullName($savedAddress),
+                'alamat' => UserAddress::formatFull($savedAddress),
+                'no_hp' => $savedAddress['no_wa'],
+                'metode' => 'COD'
+            ];
+        }
+
+        // Data yang baru saja diketik (mis. setelah gagal validasi) lebih diutamakan.
+        $old = ($_SESSION['old_order'] ?? []) + $prefill;
+        if (!in_array($old['metode'] ?? '', Order::PAYMENT_METHODS, true)) {
+            $old['metode'] = 'COD';
+        }
+        $usingSavedAddress = $savedAddress !== null && !isset($_SESSION['old_order']);
         unset($_SESSION['order_error'], $_SESSION['old_order']);
 
         require_once APP_ROOT . '/App/Public/Views/buatPesanan.php';
@@ -318,6 +347,14 @@ class ViewController {
     public function storeOrder() {
 
         $id = $_POST['product_id'] ?? null;
+
+        // Bila file melebihi batas post_max_size PHP, seluruh $_POST kosong.
+        if (empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $_SESSION['order_error'] = 'Ukuran file bukti pembayaran terlalu besar. Maksimal 5 MB.';
+            header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? 'index.php?action=beranda'));
+            exit;
+        }
+
         $formUrl = 'index.php?action=buat-pesanan&id=' . (int) $id;
 
         $this->requireLogin($formUrl);
@@ -341,11 +378,13 @@ class ViewController {
         $nama = trim((string) ($_POST['nama'] ?? ''));
         $alamat = trim((string) ($_POST['alamat'] ?? ''));
         $noHp = preg_replace('/[\s\-]/', '', (string) ($_POST['no_hp'] ?? ''));
+        $metode = (string) ($_POST['metode_pembayaran'] ?? '');
 
         $_SESSION['old_order'] = [
             'nama' => $nama,
             'alamat' => $alamat,
-            'no_hp' => (string) ($_POST['no_hp'] ?? '')
+            'no_hp' => (string) ($_POST['no_hp'] ?? ''),
+            'metode' => in_array($metode, Order::PAYMENT_METHODS, true) ? $metode : 'COD'
         ];
 
         $error = '';
@@ -360,6 +399,14 @@ class ViewController {
             $error = 'Alamat terlalu pendek, tulis alamat selengkap mungkin (maks. 500 karakter).';
         } elseif (!preg_match('/^(\+62|62|0)8[1-9][0-9]{6,11}$/', $noHp)) {
             $error = 'Nomor HP tidak valid. Contoh: 081234567890.';
+        } elseif (!in_array($metode, Order::PAYMENT_METHODS, true)) {
+            $error = 'Pilih metode pembayaran terlebih dahulu.';
+        }
+
+        // Transfer wajib melampirkan bukti pembayaran; COD tidak membutuhkannya.
+        $proofFile = null;
+        if ($error === '' && $metode === 'Transfer') {
+            [$proofFile, $error] = $this->savePaymentProof($_FILES['bukti_pembayaran'] ?? null);
         }
 
         if ($error !== '') {
@@ -368,16 +415,24 @@ class ViewController {
             exit;
         }
 
-        $orderId = (new Order($db))->create([
-            'user_id' => (int) $_SESSION['user']['id'],
-            'product_id' => (int) $product['id'],
-            'nama_penerima' => $nama,
-            'alamat' => $alamat,
-            'no_hp' => $noHp,
-            'harga' => $product['harga']
-        ]);
+        try {
+            $orderId = (new Order($db))->create([
+                'user_id' => (int) $_SESSION['user']['id'],
+                'product_id' => (int) $product['id'],
+                'nama_penerima' => $nama,
+                'alamat' => $alamat,
+                'no_hp' => $noHp,
+                'harga' => $product['harga'],
+                'metode_pembayaran' => $metode,
+                'bukti_pembayaran' => $proofFile
+            ]);
+        } catch (Throwable $exception) {
+            $this->removeFile(self::paymentProofDir(), $proofFile);
+            throw $exception;
+        }
 
         if ($orderId <= 0) {
+            $this->removeFile(self::paymentProofDir(), $proofFile);
             $_SESSION['order_error'] = 'Maaf, produk baru saja dibeli pelanggan lain atau stok sudah habis.';
             header('Location: ' . $formUrl);
             exit;
@@ -386,6 +441,113 @@ class ViewController {
         unset($_SESSION['old_order']);
 
         header('Location: index.php?action=pesanan-sukses&id=' . $orderId);
+        exit;
+    }
+
+    // Folder bukti pembayaran (di luar Uploads publik; diakses lewat action bukti-pembayaran).
+    private static function paymentProofDir(): string {
+        return APP_ROOT . '/App/Storage/payment_proofs/';
+    }
+
+    /**
+     * Memvalidasi & menyimpan bukti pembayaran.
+     * @return array [namaFile|null, pesanError]
+     */
+    private function savePaymentProof($file): array {
+
+        $maxBytes = 5 * 1024 * 1024;
+
+        if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return [null, 'Bukti pembayaran wajib dikirim untuk metode Transfer.'];
+        }
+
+        if (in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+            return [null, 'Ukuran bukti pembayaran terlalu besar. Maksimal 5 MB.'];
+        }
+
+        if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+            return [null, 'Bukti pembayaran gagal diunggah. Silakan coba lagi.'];
+        }
+
+        if ((int) $file['size'] > $maxBytes) {
+            return [null, 'Ukuran bukti pembayaran terlalu besar. Maksimal 5 MB.'];
+        }
+
+        $mimeType = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+        $allowedTypes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+
+        if (!isset($allowedTypes[$mimeType])) {
+            return [null, 'Bukti pembayaran harus berupa gambar JPG, PNG, atau WEBP.'];
+        }
+
+        $dir = self::paymentProofDir();
+        if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
+            error_log('[HIBRIZI][ORDER][PROOF] Gagal membuat folder ' . $dir);
+            return [null, 'Bukti pembayaran gagal disimpan. Hubungi admin toko.'];
+        }
+
+        // Blokir akses langsung (Apache). Akses resmi lewat action bukti-pembayaran.
+        $htaccess = $dir . '.htaccess';
+        if (!is_file($htaccess)) {
+            @file_put_contents($htaccess, "Require all denied\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
+        }
+
+        $fileName = bin2hex(random_bytes(16)) . '.' . $allowedTypes[$mimeType];
+
+        if (!move_uploaded_file($file['tmp_name'], $dir . $fileName)) {
+            error_log('[HIBRIZI][ORDER][PROOF] Gagal memindahkan file ke ' . $dir);
+            return [null, 'Bukti pembayaran gagal disimpan. Hubungi admin toko.'];
+        }
+
+        return [$fileName, ''];
+    }
+
+    // Menampilkan gambar bukti pembayaran: hanya admin atau pemilik pesanan.
+    public function paymentProof() {
+
+        $id = $_GET['id'] ?? null;
+
+        if (!isset($_SESSION['user'])) {
+            http_response_code(403);
+            exit('Akses ditolak.');
+        }
+
+        if (!$id || !ctype_digit((string) $id)) {
+            http_response_code(400);
+            exit('ID pesanan tidak valid.');
+        }
+
+        $db = (new Database())->getConnection();
+        $orderModel = new Order($db);
+        $isAdmin = ($_SESSION['user']['role'] ?? '') === 'admin';
+
+        $order = $isAdmin
+            ? $orderModel->findById((int) $id)
+            : $orderModel->findByIdForUser((int) $id, (int) $_SESSION['user']['id']);
+
+        if (!$order || empty($order['bukti_pembayaran'])) {
+            http_response_code(404);
+            exit('Bukti pembayaran tidak ditemukan.');
+        }
+
+        $path = self::paymentProofDir() . basename($order['bukti_pembayaran']);
+
+        if (!is_file($path)) {
+            http_response_code(404);
+            exit('File bukti pembayaran tidak ditemukan.');
+        }
+
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path);
+        if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            http_response_code(404);
+            exit('File tidak valid.');
+        }
+
+        header('Content-Type: ' . $mime);
+        header('Content-Length: ' . filesize($path));
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, max-age=3600');
+        readfile($path);
         exit;
     }
 
@@ -409,6 +571,244 @@ class ViewController {
         }
 
         require_once APP_ROOT . '/App/Public/Views/pesananSukses.php';
+    }
+
+    // ===== Profil pelanggan =====
+
+    private function flash(string $type, string $message): void {
+        $_SESSION['profile_flash'] = ['type' => $type, 'message' => $message];
+    }
+
+    private function profileCsrfToken(): string {
+        if (empty($_SESSION['profile_csrf'])) {
+            $_SESSION['profile_csrf'] = bin2hex(random_bytes(32));
+        }
+
+        return $_SESSION['profile_csrf'];
+    }
+
+    private function verifyProfileCsrf(string $redirectTo): void {
+        $submitted = $_POST['csrf'] ?? '';
+        $expected = $_SESSION['profile_csrf'] ?? '';
+
+        if (!is_string($submitted) || $submitted === '' || !is_string($expected) || !hash_equals($expected, $submitted)) {
+            $this->flash('error', 'Permintaan tidak valid. Silakan coba lagi.');
+            header('Location: ' . $redirectTo);
+            exit;
+        }
+    }
+
+    // Pisahkan kolom `nama` menjadi nama depan dan belakang untuk ditampilkan.
+    private function splitName(string $fullName): array {
+        $parts = preg_split('/\s+/u', trim($fullName), 2);
+
+        return [$parts[0] ?? '', $parts[1] ?? ''];
+    }
+
+    public function profile() {
+
+        $this->requireLogin('index.php?action=profil');
+
+        $tab = (string) ($_GET['tab'] ?? 'akun');
+        if (!in_array($tab, ['akun', 'alamat', 'pesanan'], true)) {
+            $tab = 'akun';
+        }
+
+        $userId = (int) $_SESSION['user']['id'];
+        $db = (new Database())->getConnection();
+
+        $account = (new User($db))->findById($userId);
+        if (!$account) {
+            unset($_SESSION['user']);
+            header('Location: index.php?action=login');
+            exit;
+        }
+
+        [$firstName, $lastName] = $this->splitName((string) $account['nama']);
+        $address = (new UserAddress($db))->findByUser($userId);
+        $orders = $tab === 'pesanan' ? (new Order($db))->getByUser($userId) : [];
+
+        $flash = $_SESSION['profile_flash'] ?? null;
+        unset($_SESSION['profile_flash']);
+        $csrf = $this->profileCsrfToken();
+
+        // Setelah alamat disimpan dari form pesanan, pelanggan dikembalikan ke form tersebut.
+        $returnTo = (string) ($_GET['return'] ?? '');
+        if (!preg_match('~^index\.php\?action=buat-pesanan&id=\d+$~', $returnTo)) {
+            $returnTo = '';
+        }
+
+        $statusLabels = $this->orderStatusLabels();
+
+        require_once APP_ROOT . '/App/Public/Views/profil.php';
+    }
+
+    public function updateProfile() {
+
+        $this->requireLogin('index.php?action=profil');
+        $back = 'index.php?action=profil&tab=akun';
+        $this->verifyProfileCsrf($back);
+
+        $first = trim((string) ($_POST['nama_depan'] ?? ''));
+        $last = trim((string) ($_POST['nama_belakang'] ?? ''));
+        $full = trim($first . ' ' . $last);
+
+        if ($first === '') {
+            $this->flash('error', 'Nama depan wajib diisi.');
+        } elseif (mb_strlen($full) < 3 || mb_strlen($full) > 50) {
+            $this->flash('error', 'Nama lengkap harus terdiri dari 3-50 karakter.');
+        } elseif (!preg_match("/^[\p{L}\s'-]+$/u", $full)) {
+            $this->flash('error', 'Nama hanya boleh berisi huruf dan spasi.');
+        } else {
+            $db = (new Database())->getConnection();
+            if ((new User($db))->updateName((int) $_SESSION['user']['id'], $full)) {
+                $_SESSION['user']['name'] = $full;
+                $this->flash('success', 'Nama berhasil diperbarui.');
+            } else {
+                $this->flash('error', 'Nama gagal diperbarui. Coba lagi.');
+            }
+        }
+
+        header('Location: ' . $back);
+        exit;
+    }
+
+    public function saveAddress() {
+
+        $this->requireLogin('index.php?action=profil&tab=alamat');
+        $back = 'index.php?action=profil&tab=alamat';
+
+        $returnTo = (string) ($_POST['return'] ?? '');
+        if (preg_match('~^index\.php\?action=buat-pesanan&id=\d+$~', $returnTo)) {
+            $back .= '&return=' . rawurlencode($returnTo);
+        } else {
+            $returnTo = '';
+        }
+
+        $this->verifyProfileCsrf($back);
+
+        $fields = ['nama_depan', 'nama_belakang', 'alamat', 'kota', 'no_unit', 'kelurahan', 'kecamatan', 'kode_pos', 'provinsi', 'no_wa'];
+        $data = [];
+        foreach ($fields as $field) {
+            $data[$field] = trim((string) ($_POST[$field] ?? ''));
+        }
+        $data['no_wa'] = preg_replace('/[\s\-]/', '', $data['no_wa']);
+        $_SESSION['old_address'] = $data;
+
+        $fullName = trim($data['nama_depan'] . ' ' . $data['nama_belakang']);
+        $error = '';
+
+        foreach (['nama_depan', 'alamat', 'kota', 'kelurahan', 'kecamatan', 'kode_pos', 'provinsi', 'no_wa'] as $required) {
+            if ($data[$required] === '') {
+                $error = 'Semua kolom bertanda * wajib diisi.';
+                break;
+            }
+        }
+
+        if ($error === '') {
+            if (mb_strlen($fullName) < 3 || mb_strlen($fullName) > 50) {
+                $error = 'Nama penerima harus terdiri dari 3-50 karakter.';
+            } elseif (mb_strlen($data['alamat']) < 5 || mb_strlen($data['alamat']) > 255) {
+                $error = 'Alamat terlalu pendek atau terlalu panjang (5-255 karakter).';
+            } elseif (!preg_match('/^\d{5}$/', $data['kode_pos'])) {
+                $error = 'Kode pos harus 5 digit angka.';
+            } elseif (!preg_match('/^(\+62|62|0)8[1-9][0-9]{6,11}$/', $data['no_wa'])) {
+                $error = 'Nomor WhatsApp tidak valid. Contoh: 081234567890.';
+            } else {
+                foreach (['nama_depan' => 50, 'nama_belakang' => 50, 'kota' => 100, 'no_unit' => 50, 'kelurahan' => 100, 'kecamatan' => 100, 'provinsi' => 100] as $field => $max) {
+                    if (mb_strlen($data[$field]) > $max) {
+                        $error = 'Ada kolom yang terlalu panjang. Mohon dipersingkat.';
+                        break;
+                    }
+                }
+            }
+        }
+
+        if ($error !== '') {
+            $this->flash('error', $error);
+            header('Location: ' . $back);
+            exit;
+        }
+
+        $db = (new Database())->getConnection();
+        if ((new UserAddress($db))->save((int) $_SESSION['user']['id'], $data)) {
+            unset($_SESSION['old_address']);
+
+            if ($returnTo !== '') {
+                header('Location: ' . $returnTo);
+                exit;
+            }
+
+            $this->flash('success', 'Alamat berhasil disimpan. Data ini akan terisi otomatis saat Anda memesan.');
+        } else {
+            $this->flash('error', 'Alamat gagal disimpan. Coba lagi.');
+        }
+
+        header('Location: ' . $back);
+        exit;
+    }
+
+    private function orderStatusLabels(): array {
+        return [
+            'menunggu' => 'Menunggu konfirmasi',
+            'diproses' => 'Diproses',
+            'dikirim' => 'Dikirim',
+            'selesai' => 'Selesai',
+            'dibatalkan' => 'Dibatalkan'
+        ];
+    }
+
+    public function orderDetail() {
+
+        $id = $_GET['id'] ?? null;
+
+        $this->requireLogin('index.php?action=profil&tab=pesanan');
+
+        if (!$id || !ctype_digit((string) $id)) {
+            http_response_code(400);
+            exit('ID pesanan tidak valid.');
+        }
+
+        $db = (new Database())->getConnection();
+        $order = (new Order($db))->findByIdForUser((int) $id, (int) $_SESSION['user']['id']);
+
+        if (!$order) {
+            http_response_code(404);
+            exit('Pesanan tidak ditemukan.');
+        }
+
+        $statusLabels = $this->orderStatusLabels();
+
+        require_once APP_ROOT . '/App/Public/Views/pesananDetail.php';
+    }
+
+    // ===== Laporan penjualan (admin) =====
+
+    public function salesReport() {
+
+        $category = (string) ($_GET['kategori'] ?? 'semua');
+        $period = (string) ($_GET['periode'] ?? '1-hari');
+        $view = ($_GET['laporan'] ?? 'penjualan') === 'keuntungan' ? 'keuntungan' : 'penjualan';
+
+        $report = null;
+        $reportError = false;
+
+        try {
+            $db = (new Database())->getConnection();
+            $report = (new SalesReport($db))->build($category, $period, [
+                'tanggal' => (string) ($_GET['tanggal'] ?? ''),
+                'bulan' => $_GET['bulan'] ?? null,
+                'tahun' => $_GET['tahun'] ?? null
+            ]);
+        } catch (Throwable $exception) {
+            $reportError = true;
+            error_log('[HIBRIZI][REPORT] ' . $exception->getMessage());
+        }
+
+        $activeCategory = $report['category'] ?? (isset(SalesReport::CATEGORIES[$category]) ? $category : 'semua');
+        $activePeriod = $report['period'] ?? (isset(SalesReport::PERIODS[$period]) ? $period : '1-hari');
+
+        require_once APP_ROOT . '/App/Public/Views/Admin/laporan.php';
     }
 
     // ===== Dashboard admin =====
@@ -544,6 +944,20 @@ class ViewController {
         }
     }
 
+    // Harga modal opsional: kosong = belum diisi (NULL), selain itu harus angka >= 0.
+    private function parseCost($value): ?string {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+        if (!is_numeric($value) || (float) $value < 0) {
+            http_response_code(400);
+            exit('Harga modal harus berupa angka 0 atau lebih.');
+        }
+
+        return (string) $value;
+    }
+
     public function createProduct() {
 
 require_once APP_ROOT . '/App/Public/Views/Admin/create.php';
@@ -556,7 +970,9 @@ require_once APP_ROOT . '/App/Public/Views/Admin/create.php';
 
         $productModel = new Product($db);
 
-        $products = $productModel->getAllProducts();
+        // Pencarian di navbar dipakai untuk mengecek stok produk.
+        $searchQuery = trim((string) ($_GET['q'] ?? ''));
+        $products = $productModel->searchAdminProducts($searchQuery);
 
         require_once APP_ROOT . '/App/Public/Views/Admin/products.php';
     }
@@ -626,6 +1042,7 @@ require_once APP_ROOT . '/App/Public/Views/Admin/create.php';
             'nama_produk' => $_POST['nama_produk'],
             'merek' => $_POST['merek'],
             'harga' => $_POST['harga'],
+            'harga_modal' => $this->parseCost($_POST['harga_modal'] ?? ''),
             'stok' => $_POST['stok'],
             'kondisi' => $_POST['kondisi'],
             'warna' => $_POST['warna'],
@@ -758,6 +1175,7 @@ public function editProduct() {
             'nama_produk' => $_POST['nama_produk'],
             'merek' => $_POST['merek'],
             'harga' => $_POST['harga'],
+            'harga_modal' => $this->parseCost($_POST['harga_modal'] ?? ''),
             'stok' => $_POST['stok'],
             'kondisi' => $_POST['kondisi'],
             'warna' => $_POST['warna'],
@@ -842,19 +1260,45 @@ public function orders() {
 
     $totalOrders = count($orders);
 
-$waitingOrders = count(array_filter($orders, function ($order) {
-    return $order['status'] === 'menunggu';
-}));
+    $statusCount = array_fill_keys(['menunggu', 'diproses', 'dikirim', 'selesai', 'dibatalkan'], 0);
+    foreach ($orders as $order) {
+        if (isset($statusCount[$order['status']])) {
+            $statusCount[$order['status']]++;
+        }
+    }
 
-$processingOrders = count(array_filter($orders, function ($order) {
-    return $order['status'] === 'diproses';
-}));
+    $waitingOrders = $statusCount['menunggu'];
+    $processingOrders = $statusCount['diproses'];
+    $completedOrders = $statusCount['selesai'];
 
-$completedOrders = count(array_filter($orders, function ($order) {
-    return $order['status'] === 'selesai';
-}));
+    // Filter cepat berdasarkan status (pesanan menunggu selalu diurutkan paling atas).
+    $statusFilter = (string) ($_GET['status'] ?? '');
+    if (!isset($statusCount[$statusFilter])) {
+        $statusFilter = '';
+    }
+    if ($statusFilter !== '') {
+        $orders = array_values(array_filter($orders, function ($order) use ($statusFilter) {
+            return $order['status'] === $statusFilter;
+        }));
+    }
 
     require_once APP_ROOT . '/App/Public/Views/Admin/order.php';
+}
+
+// Notifikasi pesanan baru (JSON) untuk badge di menu admin.
+public function orderNotification() {
+
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+
+    try {
+        $db = (new Database())->getConnection();
+        echo json_encode((new Order($db))->getWaitingSummary());
+    } catch (Throwable $exception) {
+        error_log('[HIBRIZI][NOTIF] ' . $exception->getMessage());
+        http_response_code(500);
+        echo json_encode(['waiting' => 0, 'latest_id' => 0, 'error' => true]);
+    }
 }
 
 // Memperbarui status pesanan

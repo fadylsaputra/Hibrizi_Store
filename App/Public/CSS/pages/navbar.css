@@ -70,6 +70,16 @@
 .nav-search .filter-toggle:hover {
     background: #f0f5ff;
 }
+.nav-search .nav-search-reset {
+    display: flex;
+    align-items: center;
+    height: 42px;
+    padding: 0 6px;
+    color: #2458b8;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
 /*RESPONSIVE*/
 @media (max-width: 900px) {
     .navbar {

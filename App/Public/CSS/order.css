@@ -324,3 +324,158 @@
         flex-direction: column;
     }
 }
+
+/*---------- Info alamat tersimpan ----------*/
+.ord-saved {
+    background: #eef6ff;
+    border: 1px solid #cfe0fb;
+    color: #1d4ba0;
+    border-radius: 10px;
+    padding: 11px 14px;
+    margin-bottom: 18px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.ord-saved a {
+    color: #19458f;
+    font-weight: 600;
+    text-decoration: underline;
+}
+.ord-saved-tip {
+    background: #f5f8fc;
+    border-color: #e1e8f2;
+    color: #475569;
+}
+
+
+/*---------- Metode pembayaran ----------*/
+.ord-pay-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.ord-pay-option {
+    display: flex !important;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0 !important;
+    padding: 14px;
+    border: 1px solid #d5dce8;
+    border-radius: 10px;
+    background: #fbfcfe;
+    cursor: pointer;
+    font-weight: 400 !important;
+}
+.ord-pay-option input {
+    width: auto !important;
+    margin-top: 3px;
+    accent-color: #2458b8;
+}
+.ord-pay-option strong {
+    display: block;
+    font-size: 14px;
+}
+.ord-pay-option small {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: #6b7788;
+    line-height: 1.4;
+}
+.ord-pay-option:has(input:checked) {
+    border-color: #2458b8;
+    background: #eef3fb;
+    box-shadow: 0 0 0 3px rgba(36, 88, 184, .12);
+}
+.ord-transfer[hidden] {
+    display: none;
+}
+.ord-bank {
+    margin-bottom: 18px;
+    padding: 16px;
+    border: 1px dashed #2458b8;
+    border-radius: 12px;
+    background: #f5f8fe;
+}
+.ord-bank-label {
+    font-size: 12px;
+    color: #6b7788;
+}
+.ord-bank-name {
+    margin-top: 2px;
+    font-weight: 700;
+}
+.ord-bank-number-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 6px 0;
+}
+.ord-bank-number {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #172033;
+    word-break: break-all;
+}
+.ord-copy {
+    flex-shrink: 0;
+    padding: 8px 16px;
+    border: 1px solid #2458b8;
+    border-radius: 8px;
+    background: #fff;
+    color: #2458b8;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.ord-copy:hover {
+    background: #eef3fb;
+}
+.ord-copy.copied {
+    background: #16a34a;
+    border-color: #16a34a;
+    color: #fff;
+}
+.ord-bank-holder {
+    font-size: 13px;
+    color: #475569;
+}
+.ord-bank-total {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #dbe5f5;
+    font-size: 13px;
+    color: #475569;
+}
+.ord-required {
+    color: #b42318;
+    font-weight: 400;
+    font-size: 12px;
+}
+.ord-field input[type="file"] {
+    padding: 10px;
+    background: #fff;
+}
+.ord-proof-preview {
+    display: block;
+    max-width: 100%;
+    max-height: 260px;
+    margin-top: 12px;
+    border: 1px solid #e8edf4;
+    border-radius: 10px;
+}
+.ord-pay-badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: #eef3fb;
+    color: #2458b8;
+}
+@media (max-width: 520px) {
+    .ord-pay-options {
+        grid-template-columns: 1fr;
+    }
+}

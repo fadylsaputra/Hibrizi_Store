@@ -1,6 +1,6 @@
 <?php
 $adminTitle = 'Kelola Orderan';
-$adminExtraCss = ['/App/Public/CSS/pages/admin-order.css'];
+$adminExtraCss = ['/App/Public/CSS/pages/admin-order.css?v=2'];
 require APP_ROOT . '/App/Public/Layouts/admin/head.php';
 ?>
 <?php require_once APP_ROOT . '/App/Public/Layouts/public/navbar.php'; ?>
@@ -40,6 +40,11 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                 Kelola Orderan
             </a>
 
+            <a href="index.php?action=laporan-penjualan">
+                <span>▥</span>
+                Laporan Penjualan
+            </a>
+
         </nav>
 
         <div class="sidebar-divider"></div>
@@ -75,6 +80,32 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
         Lihat dan kelola seluruh pesanan pelanggan.
     </p>
 
+<?php if ($waitingOrders > 0): ?>
+    <div class="order-alert" role="alert">
+        <span class="order-alert-icon">!</span>
+        <div>
+            <strong><?= (int) $waitingOrders ?> pesanan menunggu konfirmasi</strong>
+            <span>Pesanan terbaru ditampilkan paling atas. Ubah statusnya agar pelanggan tahu pesanannya diproses.</span>
+        </div>
+        <?php if ($statusFilter !== 'menunggu'): ?>
+            <a href="index.php?action=orders-admin&amp;status=menunggu">Lihat yang menunggu</a>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
+
+<div class="order-filters">
+    <?php
+    $filterTabs = ['' => 'Semua', 'menunggu' => 'Menunggu', 'diproses' => 'Diproses', 'dikirim' => 'Dikirim', 'selesai' => 'Selesai', 'dibatalkan' => 'Dibatalkan'];
+    foreach ($filterTabs as $key => $label):
+        $count = $key === '' ? $totalOrders : $statusCount[$key];
+    ?>
+        <a href="index.php?action=orders-admin<?= $key !== '' ? '&amp;status=' . $key : '' ?>"
+           class="<?= $statusFilter === $key ? 'active' : '' ?> <?= $key === 'menunggu' && $count > 0 ? 'has-alert' : '' ?>">
+            <?= $label ?> <span><?= (int) $count ?></span>
+        </a>
+    <?php endforeach; ?>
+</div>
+
 <div class="order-summary">
 
     <div class="summary-card total">
@@ -104,7 +135,7 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
         <?php if (empty($orders)): ?>
 
             <div class="empty-order">
-                Belum ada pesanan masuk.
+                <?= $statusFilter !== '' ? 'Tidak ada pesanan dengan status ini.' : 'Belum ada pesanan masuk.' ?>
             </div>
 
         <?php else: ?>
@@ -118,6 +149,7 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                         <th>No. HP</th>
                         <th>Alamat</th>
                         <th>Total</th>
+                        <th>Pembayaran</th>
                         <th>Status</th>
                         <th>Waktu</th>
                         <th>Aksi</th>
@@ -127,7 +159,7 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                 <tbody>
                     <?php foreach ($orders as $order): ?>
 
-                        <tr>
+                        <tr class="<?= $order['status'] === 'menunggu' ? 'row-waiting' : '' ?>">
                             <td data-label="ID" class="cell-id">#<?= (int) $order['id'] ?></td>
 
                             <td data-label="Produk" class="cell-title">
@@ -172,6 +204,22 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
 
                             <td data-label="Total">
                                 Rp <?= number_format((float) $order['harga'], 0, ',', '.') ?>
+                            </td>
+
+                            <td data-label="Pembayaran">
+                                <?php $metode = $order['metode_pembayaran'] ?? 'COD'; ?>
+                                <span class="pay-badge pay-<?= strtolower($metode) ?>"><?= htmlspecialchars($metode) ?></span>
+                                <?php if ($metode === 'Transfer'): ?>
+                                    <?php if (!empty($order['bukti_pembayaran'])): ?>
+                                        <button type="button" class="proof-btn"
+                                                data-proof="index.php?action=bukti-pembayaran&amp;id=<?= (int) $order['id'] ?>"
+                                                data-title="Bukti pembayaran #<?= (int) $order['id'] ?> - <?= htmlspecialchars($order['nama_penerima']) ?>">
+                                            Lihat Bukti
+                                        </button>
+                                    <?php else: ?>
+                                        <small class="proof-missing">Bukti belum ada</small>
+                                    <?php endif; ?>
+                                <?php endif; ?>
                             </td>
 
                             <td data-label="Status">
@@ -232,5 +280,43 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
 
     </main>
 </div>
+
+<!-- MODAL BUKTI PEMBAYARAN -->
+<div class="proof-modal" id="proofModal" hidden>
+    <div class="proof-modal-box" role="dialog" aria-modal="true" aria-labelledby="proofModalTitle">
+        <div class="proof-modal-head">
+            <strong id="proofModalTitle">Bukti pembayaran</strong>
+            <button type="button" class="proof-modal-close" id="proofModalClose" aria-label="Tutup">&times;</button>
+        </div>
+        <div class="proof-modal-body">
+            <img id="proofModalImg" alt="Bukti pembayaran">
+        </div>
+        <a class="proof-modal-open" id="proofModalOpen" href="#" target="_blank" rel="noopener">Buka ukuran penuh</a>
+    </div>
+</div>
+
+<script>
+(function () {
+    var modal = document.getElementById('proofModal');
+    var img = document.getElementById('proofModalImg');
+    var title = document.getElementById('proofModalTitle');
+    var open = document.getElementById('proofModalOpen');
+
+    function close() { modal.hidden = true; img.removeAttribute('src'); }
+
+    document.querySelectorAll('.proof-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            img.src = btn.dataset.proof;
+            open.href = btn.dataset.proof;
+            title.textContent = btn.dataset.title;
+            modal.hidden = false;
+        });
+    });
+
+    document.getElementById('proofModalClose').addEventListener('click', close);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) close(); });
+})();
+</script>
 
 <?php require APP_ROOT . '/App/Public/Layouts/admin/foot.php'; ?>

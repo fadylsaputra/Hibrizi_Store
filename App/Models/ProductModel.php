@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/SchemaHelper.php';
 
 class Product {
 
@@ -6,6 +7,7 @@ class Product {
 
     public function __construct(PDO $db) {
         $this->conn = $db;
+        SchemaHelper::ensureCostColumns($db);
     }
 
     public function getAllProducts() {
@@ -15,6 +17,32 @@ class Product {
         $stmt = $this->conn->prepare($query);
 
         $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // Daftar produk untuk admin; $keyword (opsional) mencari nama, merek, warna, RAM, memori, kategori, kondisi.
+    public function searchAdminProducts(string $keyword = ''): array {
+
+        if ($keyword === '') {
+            return $this->getAllProducts();
+        }
+
+        $stmt = $this->conn->prepare(
+            "SELECT * FROM products
+             WHERE nama_produk LIKE :q1 OR merek LIKE :q2 OR warna LIKE :q3
+                OR ram LIKE :q4 OR memori_internal LIKE :q5 OR kategori LIKE :q6
+                OR kondisi LIKE :q7 OR garansi LIKE :q8
+             ORDER BY created_at DESC, id DESC"
+        );
+
+        // Escape wildcard LIKE agar tanda % dan _ dicari apa adanya.
+        $like = '%' . addcslashes($keyword, '%_\\') . '%';
+        $params = [];
+        foreach (range(1, 8) as $i) {
+            $params[':q' . $i] = $like;
+        }
+        $stmt->execute($params);
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -75,9 +103,9 @@ class Product {
     public function createProduct($data) {
 
         $query = "INSERT INTO products
-                (nama_produk, merek, harga, stok, kondisi, warna, ram, memori_internal, deskripsi, foto, kategori, garansi)
+                (nama_produk, merek, harga, harga_modal, stok, kondisi, warna, ram, memori_internal, deskripsi, foto, kategori, garansi)
                 VALUES
-                (:nama_produk, :merek, :harga, :stok, :kondisi, :warna, :ram, :memori_internal, :deskripsi, :foto, :kategori, :garansi)";
+                (:nama_produk, :merek, :harga, :harga_modal, :stok, :kondisi, :warna, :ram, :memori_internal, :deskripsi, :foto, :kategori, :garansi)";
 
         $stmt = $this->conn->prepare($query);
 
@@ -85,6 +113,7 @@ class Product {
             ':nama_produk' => $data['nama_produk'],
             ':merek' => $data['merek'],
             ':harga' => $data['harga'],
+            ':harga_modal' => $data['harga_modal'] ?? null,
             ':stok' => $data['stok'],
             ':kondisi' => $data['kondisi'],
             ':warna' => $data['warna'],
@@ -103,6 +132,7 @@ class Product {
                 nama_produk = :nama_produk,
                 merek = :merek,
                 harga = :harga,
+                harga_modal = :harga_modal,
                 stok = :stok,
                 kondisi = :kondisi,
                 warna = :warna,
@@ -120,6 +150,7 @@ class Product {
             ':nama_produk' => $data['nama_produk'],
             ':merek' => $data['merek'],
             ':harga' => $data['harga'],
+            ':harga_modal' => $data['harga_modal'] ?? null,
             ':stok' => $data['stok'],
             ':kondisi' => $data['kondisi'],
             ':warna' => $data['warna'],

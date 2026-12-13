@@ -38,6 +38,11 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                 Kelola Orderan
             </a>
 
+            <a href="index.php?action=laporan-penjualan">
+                <span>▥</span>
+                Laporan Penjualan
+            </a>
+
         </nav>
 
         <div class="sidebar-divider"></div>
@@ -137,6 +142,17 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                             min="0"
                             required
                             value="<?= htmlspecialchars($product['harga']) ?>"
+                        >
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label>Harga Modal <small>(harga beli, tidak tampil ke pelanggan)</small></label>
+                        <input
+                            type="number"
+                            name="harga_modal"
+                            min="0"
+                            placeholder="Opsional, untuk laporan keuntungan"
+                            value="<?= htmlspecialchars((string) ($product['harga_modal'] ?? '')) ?>"
                         >
                     </div>
 

@@ -236,3 +236,168 @@
 .status-form button:active {
     transform: scale(0.96);
 }
+
+/*---------- Notifikasi & filter pesanan ----------*/
+.order-alert {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #fff7e6;
+    border: 1px solid #fde3b0;
+    border-left: 4px solid #f59e0b;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+}
+.order-alert-icon {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #f59e0b;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+}
+.order-alert div { flex: 1; min-width: 0; }
+.order-alert strong { display: block; color: #92590a; font-size: 15px; }
+.order-alert div span { color: #a8741f; font-size: 13px; }
+.order-alert a {
+    flex-shrink: 0;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: #f59e0b;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.order-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.order-filters a {
+    padding: 8px 14px;
+    border-radius: 20px;
+    background: #fff;
+    border: 1px solid #e1e7f0;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.order-filters a span {
+    display: inline-block;
+    min-width: 20px;
+    margin-left: 4px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: #eef2f7;
+    font-size: 11px;
+    text-align: center;
+}
+.order-filters a.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+.order-filters a.active span { background: rgba(255, 255, 255, .25); color: #fff; }
+.order-filters a.has-alert span { background: #dc4242; color: #fff; }
+.order-table tbody tr.row-waiting { background: #fffbeb; box-shadow: inset 4px 0 0 #f59e0b; }
+.order-table tbody tr.row-waiting:hover { background: #fff6d6; }
+@media (max-width: 600px) {
+    .order-alert { flex-wrap: wrap; }
+    .order-alert a { width: 100%; text-align: center; box-sizing: border-box; }
+}
+
+
+/* ---------- Pembayaran & bukti transfer ---------- */
+.pay-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+.pay-cod {
+    background: #fef3c7;
+    color: #92400e;
+}
+.pay-transfer {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+.proof-btn {
+    display: block;
+    margin-top: 6px;
+    padding: 5px 10px;
+    border: 1px solid #2563eb;
+    border-radius: 6px;
+    background: #fff;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.proof-btn:hover {
+    background: #eff6ff;
+}
+.proof-missing {
+    display: block;
+    margin-top: 6px;
+    color: #b91c1c;
+}
+.proof-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(15, 23, 42, .6);
+}
+.proof-modal[hidden] {
+    display: none;
+}
+.proof-modal-box {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 560px;
+    max-height: 92vh;
+    background: #fff;
+    border-radius: 14px;
+    overflow: hidden;
+}
+.proof-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid #edf0f5;
+    font-size: 14px;
+}
+.proof-modal-close {
+    border: 0;
+    background: none;
+    font-size: 26px;
+    line-height: 1;
+    color: #64748b;
+    cursor: pointer;
+}
+.proof-modal-body {
+    padding: 14px;
+    overflow: auto;
+    background: #f8fafc;
+    text-align: center;
+}
+.proof-modal-body img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+.proof-modal-open {
+    padding: 12px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: #2563eb;
+    border-top: 1px solid #edf0f5;
+}

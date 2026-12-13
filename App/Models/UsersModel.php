@@ -34,4 +34,19 @@ public function findByEmail (string $email) {
         return $stmt->execute();
     }
 
+    public function findById(int $id) {
+
+        $stmt = $this->conn->prepare("SELECT id, nama, email, hp, role, created_at FROM users WHERE id = :id LIMIT 1");
+        $stmt->execute([':id' => $id]);
+
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    public function updateName(int $id, string $nama): bool {
+
+        $stmt = $this->conn->prepare("UPDATE users SET nama = :nama WHERE id = :id");
+
+        return $stmt->execute([':nama' => $nama, ':id' => $id]);
+    }
+
 }

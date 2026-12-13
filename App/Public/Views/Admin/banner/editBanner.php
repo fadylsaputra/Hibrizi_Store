@@ -39,6 +39,11 @@ $toLocal = function ($value) {
             <a href="index.php?action=orders-admin">
                 <span>▤</span> Kelola Orderan
             </a>
+
+            <a href="index.php?action=laporan-penjualan">
+                <span>▥</span>
+                Laporan Penjualan
+            </a>
         </nav>
 
         <div class="sidebar-divider"></div>
