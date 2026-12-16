@@ -6,9 +6,7 @@
 
         <!-- Brand -->
         <div class="footer-brand">
-            <div class="footer-brand">
-                Hibrizi <span>Store.</span>
-            </div>
+            <a class="footer-logo" href="index.php?action=beranda" aria-label="Hibrizi Store - Beranda"><img src="/App/Images/logo-hibrizi.webp" alt="Hibrizi Store" onerror="this.onerror=null;this.src='/App/Images/logo-hibrizi.png'"></a>
             <p>
                 Temukan produk dan layanan terbaik kami.
                 Terima kasih telah menjadi bagian dari perjalanan kami.
@@ -59,9 +57,9 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
 
 <style>
 .footer {
-    background: #fff;
+    background: #123f8c;
     padding: 50px 8% 0;
-    color: #222;
+    color: #fff;
     font-family: Arial, sans-serif;
 }
 
@@ -76,13 +74,15 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
     max-width: 300px;
 }
 
+.footer-logo { display:inline-flex; align-items:center; margin-bottom:14px; }
+.footer-logo img { width:150px; height:90px; object-fit:contain; }
 .footer-brand h2 {
     font-size: 24px;
     margin-bottom: 15px;
 }
 
 .footer-brand p {
-    color: #777;
+    color: #dbe7ff;
     font-size: 14px;
     line-height: 1.8;
 }
@@ -96,12 +96,12 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
 .social-icons a {
     width: 40px;
     height: 40px;
-    background: #f2f5fa;
+    background: rgba(255,255,255,.14);
     border-radius: 50%;
     display: flex;
     justify-content: center;
     align-items: center;
-    color: #222;
+    color: #fff;
     font-size: 18px;
     text-decoration: none;
     transition: .3s;
@@ -125,7 +125,7 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
 
 .footer-links a {
     display: block;
-    color: #777;
+    color: #dbe7ff;
     text-decoration: none;
     font-size: 14px;
     margin-bottom: 13px;
@@ -137,11 +137,11 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
 }
 
 .footer-bottom {
-    border-top: 1px solid #eee;
+    border-top: 1px solid rgba(255,255,255,.22);
     padding: 22px 0;
     display: flex;
     justify-content: space-between;
-    color: #888;
+    color: #dbe7ff;
     font-size: 13px;
 }
 

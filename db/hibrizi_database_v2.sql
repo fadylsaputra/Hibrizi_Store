@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Dec 13, 2026 at 04:18 PM
+-- Generation Time: Dec 14, 2026 at 01:41 PM
 -- Server version: 8.4.3
 -- PHP Version: 8.3.30
 
@@ -214,10 +214,10 @@ INSERT INTO `user_addresses` (`id`, `user_id`, `nama_depan`, `nama_belakang`, `a
 -- --------------------------------------------------------
 
 --
--- Table structure for table `wishlists`
+-- Table structure for table `keranjang`
 --
 
-CREATE TABLE `wishlists` (
+CREATE TABLE `keranjang` (
   `id` int UNSIGNED NOT NULL,
   `user_id` int UNSIGNED NOT NULL,
   `product_id` int NOT NULL,
@@ -225,11 +225,10 @@ CREATE TABLE `wishlists` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `wishlists`
+-- Dumping data for table `keranjang`
 --
 
-INSERT INTO `wishlists` (`id`, `user_id`, `product_id`, `created_at`) VALUES
-(1, 19, 14, '2026-12-11 12:44:22'),
+INSERT INTO `keranjang` (`id`, `user_id`, `product_id`, `created_at`) VALUES
 (2, 20, 14, '2026-12-13 13:26:08');
 
 --
@@ -278,12 +277,12 @@ ALTER TABLE `user_addresses`
   ADD UNIQUE KEY `uniq_address_user` (`user_id`);
 
 --
--- Indexes for table `wishlists`
+-- Indexes for table `keranjang`
 --
-ALTER TABLE `wishlists`
+ALTER TABLE `keranjang`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uniq_wishlist_user_product` (`user_id`,`product_id`),
-  ADD KEY `idx_wishlist_product` (`product_id`);
+  ADD UNIQUE KEY `uniq_keranjang_user_product` (`user_id`,`product_id`),
+  ADD KEY `idx_keranjang_product` (`product_id`);
 
 --
 -- AUTO_INCREMENT for dumped tables
@@ -326,9 +325,9 @@ ALTER TABLE `user_addresses`
   MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
--- AUTO_INCREMENT for table `wishlists`
+-- AUTO_INCREMENT for table `keranjang`
 --
-ALTER TABLE `wishlists`
+ALTER TABLE `keranjang`
   MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
@@ -348,11 +347,11 @@ ALTER TABLE `user_addresses`
   ADD CONSTRAINT `fk_address_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `wishlists`
+-- Constraints for table `keranjang`
 --
-ALTER TABLE `wishlists`
-  ADD CONSTRAINT `fk_wishlist_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_wishlist_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+ALTER TABLE `keranjang`
+  ADD CONSTRAINT `fk_keranjang_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_keranjang_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

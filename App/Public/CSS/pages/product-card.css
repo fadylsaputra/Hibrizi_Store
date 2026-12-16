@@ -36,7 +36,7 @@
     box-sizing: border-box;
 }
 
-/* TOMBOL WISHLIST */
+/* TOMBOL KERANJANG */
 .product-card-actions .feature-action {
     flex: 0 0 42px;
     width: 42px;
@@ -64,7 +64,7 @@
     background: #17458f;
 }
 
-/* HOVER WISHLIST */
+/* HOVER KERANJANG */
 .product-card-actions .feature-action:hover,
 .product-card-actions .feature-action.is-active {
     border-color: #2458b8;

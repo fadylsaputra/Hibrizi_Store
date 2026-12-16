@@ -65,8 +65,8 @@
             <?php endif; ?>
 
             <div class="detail-feature-actions" data-product-id="<?= (int) $product['id'] ?>" data-product="<?= htmlspecialchars(json_encode(array_diff_key($product, ['harga_modal' => true]), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>">
-                <?php $detailWished = in_array((int) $product['id'], hibrizi_wishlist_ids(), true); ?>
-                <button type="button" class="feature-action js-wishlist<?= $detailWished ? ' is-active' : '' ?>" data-label aria-pressed="<?= $detailWished ? 'true' : 'false' ?>"><?= $detailWished ? '♥ Tersimpan di Wishlist' : '♡ Simpan ke Wishlist' ?></button>
+                <?php $detailWished = in_array((int) $product['id'], hibrizi_keranjang_ids(), true); ?>
+                <button type="button" class="feature-action js-keranjang<?= $detailWished ? ' is-active' : '' ?>" data-label aria-pressed="<?= $detailWished ? 'true' : 'false' ?>"><i class="bi <?= $detailWished ? 'bi-cart-check-fill' : 'bi-cart-plus' ?>" aria-hidden="true"></i> <?= $detailWished ? 'Ada di Keranjang' : 'Tambah ke Keranjang' ?></button>
             </div>
 
             <a class="back-link" href="index.php?action=beranda">&larr; Kembali ke katalog</a>

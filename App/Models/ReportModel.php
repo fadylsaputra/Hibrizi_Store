@@ -233,18 +233,16 @@ class SalesReport {
     // Daftar tahun untuk pilihan: dari tahun pesanan pertama sampai tahun ini.
     private function yearOptions(DateTimeImmutable $now): array {
         $current = (int) $now->format('Y');
-        $min = $current;
-
         try {
-            $first = $this->conn->query("SELECT MIN(YEAR(created_at)) FROM orders")->fetchColumn();
-            if ($first) {
-                $min = min($current, (int) $first);
-            }
+            $years = $this->conn->query("SELECT DISTINCT YEAR(created_at) AS year FROM orders WHERE created_at IS NOT NULL ORDER BY year DESC")->fetchAll(PDO::FETCH_COLUMN);
+            $years = array_values(array_unique(array_filter(array_map('intval', $years), static fn($y) => $y > 0 && $y <= $current)));
+            $years[] = $current;
+            rsort($years, SORT_NUMERIC);
+            return $years;
         } catch (Throwable $exception) {
             error_log('[HIBRIZI][REPORT][YEARS] ' . $exception->getMessage());
+            return [$current];
         }
-
-        return range($current, max($min, $current - 15));
     }
 
     // Menyusun rentang waktu dan label sumbu X sesuai periode & pilihan waktu.

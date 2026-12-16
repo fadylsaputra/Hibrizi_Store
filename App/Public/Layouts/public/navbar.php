@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="/App/Public/CSS/pages/filter-panel.css?v=1">
 
 <?php
-require_once APP_ROOT . '/App/Models/WishlistModel.php';
+require_once APP_ROOT . '/App/Models/KeranjangModel.php';
 
 $currentAction = $_GET['action'] ?? 'beranda';
 $searchQuery = trim($_GET['q'] ?? '');
@@ -24,19 +24,19 @@ if ($showFilterButton && isset($filters) && is_array($filters)) {
     }
 }
 
-// Data wishlist akun (kosong untuk pengunjung yang belum login).
-if (empty($_SESSION['wishlist_csrf'])) {
-    $_SESSION['wishlist_csrf'] = bin2hex(random_bytes(32));
+// Data keranjang akun (kosong untuk pengunjung yang belum login).
+if (empty($_SESSION['keranjang_csrf'])) {
+    $_SESSION['keranjang_csrf'] = bin2hex(random_bytes(32));
 }
-$wishlistIds = hibrizi_wishlist_ids();
+$keranjangIds = hibrizi_keranjang_ids();
 ?>
 
 <script>
-window.HIBRIZI_WISHLIST = <?= json_encode([
+window.HIBRIZI_KERANJANG = <?= json_encode([
     'loggedIn' => isset($_SESSION['user']['id']),
-    'ids' => $wishlistIds,
-    'csrf' => $_SESSION['wishlist_csrf'],
-    'toggleUrl' => 'index.php?action=wishlist-toggle',
+    'ids' => $keranjangIds,
+    'csrf' => $_SESSION['keranjang_csrf'],
+    'toggleUrl' => 'index.php?action=keranjang-toggle',
     'loginUrl' => 'index.php?action=login'
 ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 </script>
@@ -53,14 +53,14 @@ window.HIBRIZI_WISHLIST = <?= json_encode([
 </div>
 
     <div class="nav-menu">
-        <a href="index.php?action=beranda">Beranda</a>
-        <a href="index.php?action=iphone">iPhone</a>
-        <a href="index.php?action=android">Android</a>
-        <a href="index.php?action=wishlist">Wishlist <span class="nav-count" data-count="wishlist"><?= count($wishlistIds) ?></span></a>
+        <a href="index.php?action=beranda"<?= in_array($currentAction, ['index','beranda'], true) ? ' class="active" aria-current="page"' : '' ?>>Beranda</a>
+        <a href="index.php?action=iphone"<?= $currentAction === 'iphone' ? ' class="active" aria-current="page"' : '' ?>>iPhone</a>
+        <a href="index.php?action=android"<?= $currentAction === 'android' ? ' class="active" aria-current="page"' : '' ?>>Android</a>
+        <a href="index.php?action=keranjang"<?= $currentAction === 'keranjang' ? ' class="active" aria-current="page"' : '' ?>><i class="bi bi-cart3" aria-hidden="true"></i> Keranjang <span class="nav-count" data-count="keranjang"><?= count($keranjangIds) ?></span></a>
     </div>
 
     <!-- PENCARIAN: SEMBUNYI DI DETAIL PRODUK & HALAMAN ADMIN (kecuali Kelola Produk) -->
-    <?php if ($isAdminStockSearch || (!$isAdminPage && !in_array($currentAction, ['detail-produk', 'buat-pesanan', 'wishlist']))): ?>
+    <?php if ($isAdminStockSearch || (!$isAdminPage && !in_array($currentAction, ['detail-produk', 'buat-pesanan', 'keranjang']))): ?>
 
         <form action="index.php" method="GET" class="nav-search">
 

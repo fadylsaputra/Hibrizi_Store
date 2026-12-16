@@ -18,10 +18,10 @@
         </div>
 
         <?php if (!empty($pageLoadError)): ?>
-            <p class="feature-empty" role="status">Wishlist sedang sulit dimuat. Silakan muat ulang beberapa saat lagi.</p>
+            <p class="feature-empty" role="status">Keranjang sedang sulit dimuat. Silakan muat ulang beberapa saat lagi.</p>
         <?php else: ?>
             <p class="feature-empty" <?= empty($products) ? '' : 'hidden' ?>>
-                Belum ada produk di wishlist. Silakan pilih produk dari
+                Belum ada produk di keranjang. Silakan pilih produk dari
                 <a href="index.php?action=beranda">katalog</a> terlebih dahulu.
             </p>
         <?php endif; ?>

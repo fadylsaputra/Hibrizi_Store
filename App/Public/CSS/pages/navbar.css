@@ -123,3 +123,6 @@
 .navbar .nav-account {
     margin-left: auto;
 }
+.navbar .nav-menu a, .navbar .nav-account a { padding:9px 13px; border-radius:9px; transition:background .18s,color .18s; }
+.navbar .nav-menu a.active, .navbar .nav-account a.active { background:#e7efff; color:#174b9b; font-weight:700; box-shadow:inset 0 0 0 1px #c8d9fb; }
+.navbar .nav-menu a:hover, .navbar .nav-account a:hover { background:#f0f5ff; color:#174b9b; }

@@ -134,10 +134,3 @@
   .detail-info h1 { font-size: 21px; overflow-wrap: anywhere; }
   .recommended-section { padding-left: 16px; padding-right: 16px; overflow: hidden; }
 }
-
-/* MOBILE SPEC TABLE STACK */
-@media (max-width: 520px) {
-    .spec-table th, .spec-table td { display: block; width: 100%; padding: 4px 0; }
-    .spec-table th { padding-top: 10px; font-size: 12px; border-bottom: 0; }
-    .spec-table td { padding-bottom: 10px; font-size: 14px; }
-}

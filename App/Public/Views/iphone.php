@@ -18,7 +18,7 @@
 <?php $filterAction = $kategori; require APP_ROOT . '/App/Public/Views/partials/filter-panel.php'; ?>
 
 
-    <section class="catalog-wishlist-section" aria-labelledby="wishlistCatalogTitle">
+    <section class="catalog-keranjang-section" aria-labelledby="keranjangCatalogTitle">
         <div class="product-container catalog-unsaved-products" id="catalogUnsavedProducts">
             <?php foreach ($products as $product): ?>
                 <?php require APP_ROOT . '/App/Public/Views/partials/product-card.php'; ?>

@@ -4,7 +4,7 @@ require_once APP_ROOT . '/App/Models/ProductModel.php';
 require_once APP_ROOT . '/App/Models/BannerModel.php';
 require_once APP_ROOT . '/App/Models/OrderModel.php';
 require_once APP_ROOT . '/App/Models/TestimonialModel.php';
-require_once APP_ROOT . '/App/Models/WishlistModel.php';
+require_once APP_ROOT . '/App/Models/KeranjangModel.php';
 require_once APP_ROOT . '/App/Models/UsersModel.php';
 require_once APP_ROOT . '/App/Models/AddressModel.php';
 require_once APP_ROOT . '/App/Models/ReportModel.php';
@@ -172,15 +172,15 @@ class ViewController {
     }
 
     public function productFeaturePage(string $feature): void {
-        if ($feature !== 'wishlist') {
+        if ($feature !== 'keranjang') {
             http_response_code(404);
             exit('Halaman tidak ditemukan.');
         }
 
-        // Wishlist milik akun, jadi wajib login.
+        // Keranjang milik akun, jadi wajib login.
         if (!isset($_SESSION['user']['id'])) {
-            $_SESSION['redirect_after_login'] = 'index.php?action=wishlist';
-            $_SESSION['login_notice'] = 'Silakan login atau daftar terlebih dahulu untuk melihat wishlist.';
+            $_SESSION['redirect_after_login'] = 'index.php?action=keranjang';
+            $_SESSION['login_notice'] = 'Silakan login atau daftar terlebih dahulu untuk melihat keranjang.';
             header('Location: index.php?action=login');
             exit;
         }
@@ -190,19 +190,19 @@ class ViewController {
 
         try {
             $db = (new Database())->getConnection();
-            $products = (new Wishlist($db))->getProducts((int) $_SESSION['user']['id']);
+            $products = (new Keranjang($db))->getProducts((int) $_SESSION['user']['id']);
         } catch (Throwable $exception) {
             $pageLoadError = true;
-            error_log('[HIBRIZI][WISHLIST][PAGE] ' . $exception->getMessage());
+            error_log('[HIBRIZI][KERANJANG][PAGE] ' . $exception->getMessage());
         }
 
         $featureKey = $feature;
-        $pageTitle = 'Wishlist Saya';
+        $pageTitle = 'Keranjang Saya';
         require APP_ROOT . '/App/Public/Views/product-feature.php';
     }
 
-    // AJAX: tambah/hapus produk dari wishlist akun yang sedang login.
-    public function toggleWishlist(): void {
+    // AJAX: tambah/hapus produk dari keranjang akun yang sedang login.
+    public function toggleKeranjang(): void {
 
         header('Content-Type: application/json; charset=utf-8');
 
@@ -213,20 +213,20 @@ class ViewController {
                 $returnTo = 'index.php?action=beranda';
             }
             $_SESSION['redirect_after_login'] = $returnTo;
-            $_SESSION['login_notice'] = 'Silakan login atau daftar terlebih dahulu untuk menyimpan wishlist.';
+            $_SESSION['login_notice'] = 'Silakan login atau daftar terlebih dahulu untuk menyimpan ke keranjang.';
 
             http_response_code(401);
             echo json_encode([
                 'success' => false,
                 'login_required' => true,
                 'login_url' => 'index.php?action=login',
-                'message' => 'Silakan login terlebih dahulu untuk menyimpan wishlist.'
+                'message' => 'Silakan login terlebih dahulu untuk menyimpan ke keranjang.'
             ]);
             return;
         }
 
         $token = (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
-        $expected = (string) ($_SESSION['wishlist_csrf'] ?? '');
+        $expected = (string) ($_SESSION['keranjang_csrf'] ?? '');
         if ($token === '' || $expected === '' || !hash_equals($expected, $token)) {
             http_response_code(403);
             echo json_encode(['success' => false, 'message' => 'Permintaan tidak valid. Muat ulang halaman.']);
@@ -241,9 +241,9 @@ class ViewController {
         }
 
         try {
-            $wishlist = new Wishlist((new Database())->getConnection());
+            $keranjang = new Keranjang((new Database())->getConnection());
             $userId = (int) $_SESSION['user']['id'];
-            $active = $wishlist->toggle($userId, (int) $productId);
+            $active = $keranjang->toggle($userId, (int) $productId);
 
             if ($active === null) {
                 http_response_code(404);
@@ -254,13 +254,13 @@ class ViewController {
             echo json_encode([
                 'success' => true,
                 'active' => $active,
-                'ids' => $wishlist->getProductIds($userId),
-                'message' => $active ? 'Ditambahkan ke wishlist.' : 'Dihapus dari wishlist.'
+                'ids' => $keranjang->getProductIds($userId),
+                'message' => $active ? 'Ditambahkan ke keranjang.' : 'Dihapus dari keranjang.'
             ]);
         } catch (Throwable $exception) {
-            error_log('[HIBRIZI][WISHLIST][TOGGLE] ' . $exception->getMessage());
+            error_log('[HIBRIZI][KERANJANG][TOGGLE] ' . $exception->getMessage());
             http_response_code(500);
-            echo json_encode(['success' => false, 'message' => 'Wishlist sedang bermasalah. Coba lagi nanti.']);
+            echo json_encode(['success' => false, 'message' => 'Keranjang sedang bermasalah. Coba lagi nanti.']);
         }
     }
 

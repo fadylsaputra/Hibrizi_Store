@@ -412,17 +412,3 @@ body.admin-page img { max-width: 100%; }
 }
 .notif-toast.show { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .notif-badge { animation: none; } }
-
-/* HIBRIZI MOBILE WRAP NO SLIDER */
-body.admin-page, body.admin-page .admin-layout, body.admin-page .admin-main { max-width: 100%; overflow-x: clip !important; }
-@media (max-width: 768px) {
-    body.admin-page .admin-sidebar { position: static; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; overflow-x: visible; background: #ffffff; }
-    body.admin-page .sidebar-menu { display: flex; flex-wrap: wrap; width: 100%; gap: 8px; }
-    body.admin-page .sidebar-menu + .sidebar-menu { padding-left: 0; padding-top: 8px; border-left: 0; border-top: 1px solid #eceef6; }
-    body.admin-page .sidebar-menu a { flex: 1 1 calc(50% - 8px); justify-content: center; text-align: center; padding: 10px; font-size: 12.5px; }
-    body.admin-page .order-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    body.admin-page .order-filters a { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; text-align: left; }
-    body.admin-page .order-table tbody tr { border-radius: 16px; padding: 16px 14px; }
-    body.admin-page .status-form { grid-template-columns: 1fr; }
-    body.admin-page .status-form button { width: 100%; }
-}

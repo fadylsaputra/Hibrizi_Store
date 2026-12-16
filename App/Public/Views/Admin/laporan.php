@@ -47,31 +47,31 @@ $reportUrl = static function (array $override = []) use ($view, $activeCategory,
         <nav class="sidebar-menu">
 
             <a href="index.php?action=dashboard">
-                <span>▦</span>
+                <i class="bi bi-grid-1x2" aria-hidden="true"></i>
                 Dashboard
             </a>
 
             <a href="index.php?action=products-admin">
-                <span>▣</span>
+                <i class="bi bi-box-seam" aria-hidden="true"></i>
                 Kelola Produk
             </a>
 
             <a href="index.php?action=banners">
-                <span>▧</span>
+                <i class="bi bi-images" aria-hidden="true"></i>
                 Kelola Banner
             </a>
 
             <a href="index.php?action=testimonials">
-                <span>♡</span> Kelola Testimoni
+                <i class="bi bi-heart" aria-hidden="true"></i> Kelola Testimoni
             </a>
 
             <a href="index.php?action=orders-admin">
-                <span>▤</span>
+                <i class="bi bi-receipt" aria-hidden="true"></i>
                 Kelola Orderan
             </a>
 
             <a href="index.php?action=laporan-penjualan" class="active">
-                <span>▥</span>
+                <i class="bi bi-graph-up" aria-hidden="true"></i>
                 Laporan Penjualan
             </a>
 
@@ -86,12 +86,12 @@ $reportUrl = static function (array $override = []) use ($view, $activeCategory,
         <nav class="sidebar-menu">
 
             <a href="index.php?action=create-product">
-                <span>＋</span>
+                <i class="bi bi-plus-circle" aria-hidden="true"></i>
                 Tambah Produk
             </a>
 
             <a href="index.php?action=create-banner">
-                <span>＋</span>
+                <i class="bi bi-plus-circle" aria-hidden="true"></i>
                 Tambah Banner
             </a>
 

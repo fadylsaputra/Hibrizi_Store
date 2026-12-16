@@ -1,10 +1,10 @@
 <?php
 
 /**
- * Wishlist per pengguna, disimpan di tabel `wishlists` (user_id + product_id).
+ * Keranjang per pengguna, disimpan di tabel `keranjang` (user_id + product_id).
  * Memakai koneksi PDO yang sama dengan model lain (App/Config/DatabaseConfig.php).
  */
-class Wishlist {
+class Keranjang {
 
     private PDO $conn;
 
@@ -13,7 +13,7 @@ class Wishlist {
         $this->ensureTable();
     }
 
-    // Membuat tabel bila belum diimpor dari database/wishlists.sql.
+    // Membuat tabel bila belum diimpor dari database/keranjang.sql.
     private function ensureTable(): void {
         static $checked = false;
         if ($checked) {
@@ -27,21 +27,21 @@ class Wishlist {
             `product_id` int NOT NULL,
             `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (`id`),
-            UNIQUE KEY `uniq_wishlist_user_product` (`user_id`, `product_id`),
-            KEY `idx_wishlist_product` (`product_id`)";
+            UNIQUE KEY `uniq_keranjang_user_product` (`user_id`, `product_id`),
+            KEY `idx_keranjang_product` (`product_id`)";
         $foreignKeys = ",
-            CONSTRAINT `fk_wishlist_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
-            CONSTRAINT `fk_wishlist_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE";
+            CONSTRAINT `fk_keranjang_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+            CONSTRAINT `fk_keranjang_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE";
         $options = ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
 
         try {
-            $this->conn->exec("CREATE TABLE IF NOT EXISTS `wishlists` ($columns $foreignKeys $options");
+            $this->conn->exec("CREATE TABLE IF NOT EXISTS `keranjang` ($columns $foreignKeys $options");
         } catch (Throwable $withKeys) {
             try {
                 // Hosting tertentu menolak foreign key; tabel tetap berfungsi tanpa itu.
-                $this->conn->exec("CREATE TABLE IF NOT EXISTS `wishlists` ($columns $options");
+                $this->conn->exec("CREATE TABLE IF NOT EXISTS `keranjang` ($columns $options");
             } catch (Throwable $exception) {
-                error_log('[HIBRIZI][WISHLIST][CREATE] ' . $exception->getMessage());
+                error_log('[HIBRIZI][KERANJANG][CREATE] ' . $exception->getMessage());
             }
         }
     }
@@ -49,7 +49,7 @@ class Wishlist {
     /** @return int[] */
     public function getProductIds(int $userId): array {
         $stmt = $this->conn->prepare(
-            "SELECT product_id FROM wishlists WHERE user_id = :user_id ORDER BY id DESC"
+            "SELECT product_id FROM keranjang WHERE user_id = :user_id ORDER BY id DESC"
         );
         $stmt->execute([':user_id' => $userId]);
 
@@ -59,7 +59,7 @@ class Wishlist {
     public function getProducts(int $userId): array {
         $stmt = $this->conn->prepare(
             "SELECT p.*
-             FROM wishlists w
+             FROM keranjang w
              INNER JOIN products p ON p.id = w.product_id
              WHERE w.user_id = :user_id
              ORDER BY w.id DESC"
@@ -82,7 +82,7 @@ class Wishlist {
         }
 
         $delete = $this->conn->prepare(
-            "DELETE FROM wishlists WHERE user_id = :user_id AND product_id = :product_id"
+            "DELETE FROM keranjang WHERE user_id = :user_id AND product_id = :product_id"
         );
         $delete->execute([':user_id' => $userId, ':product_id' => $productId]);
 
@@ -91,7 +91,7 @@ class Wishlist {
         }
 
         $insert = $this->conn->prepare(
-            "INSERT IGNORE INTO wishlists (user_id, product_id) VALUES (:user_id, :product_id)"
+            "INSERT IGNORE INTO keranjang (user_id, product_id) VALUES (:user_id, :product_id)"
         );
         $insert->execute([':user_id' => $userId, ':product_id' => $productId]);
 
@@ -100,13 +100,13 @@ class Wishlist {
 }
 
 /**
- * ID produk wishlist milik pengguna yang sedang login (cache per request).
+ * ID produk keranjang milik pengguna yang sedang login (cache per request).
  * Pengunjung yang belum login atau database bermasalah -> array kosong.
  *
  * @return int[]
  */
-if (!function_exists('hibrizi_wishlist_ids')) {
-    function hibrizi_wishlist_ids(): array {
+if (!function_exists('hibrizi_keranjang_ids')) {
+    function hibrizi_keranjang_ids(): array {
         static $cache = null;
 
         if ($cache !== null) {
@@ -119,9 +119,9 @@ if (!function_exists('hibrizi_wishlist_ids')) {
         if ($userId > 0) {
             try {
                 require_once APP_ROOT . '/App/Config/DatabaseConfig.php';
-                $cache = (new Wishlist((new Database())->getConnection()))->getProductIds($userId);
+                $cache = (new Keranjang((new Database())->getConnection()))->getProductIds($userId);
             } catch (Throwable $exception) {
-                error_log('[HIBRIZI][WISHLIST][IDS] ' . $exception->getMessage());
+                error_log('[HIBRIZI][KERANJANG][IDS] ' . $exception->getMessage());
             }
         }
 

@@ -1,5 +1,5 @@
 <?php
-require_once APP_ROOT . '/App/Models/WishlistModel.php';
+require_once APP_ROOT . '/App/Models/KeranjangModel.php';
 
 $productPhoto = basename((string) ($product['foto'] ?? ''));
 $productWebp = pathinfo($productPhoto, PATHINFO_FILENAME) . '.webp';
@@ -10,7 +10,7 @@ $productJson = htmlspecialchars(
     ENT_QUOTES,
     'UTF-8'
 );
-$productWished = in_array((int) ($product['id'] ?? 0), hibrizi_wishlist_ids(), true);
+$productWished = in_array((int) ($product['id'] ?? 0), hibrizi_keranjang_ids(), true);
 ?>
 <div class="product-card feature-product-card" data-product-id="<?= (int) ($product['id'] ?? 0) ?>" data-product="<?= $productJson ?>">
     <picture>
@@ -37,9 +37,9 @@ $productWished = in_array((int) ($product['id'] ?? 0), hibrizi_wishlist_ids(), t
     <div class="product-card-actions">
         <a class="detail-link" href="index.php?action=detail-produk&amp;id=<?= (int) ($product['id'] ?? 0) ?>">Detail Produk</a>
         <button type="button"
-                class="feature-action js-wishlist<?= $productWished ? ' is-active' : '' ?>"
-                aria-label="<?= $productWished ? 'Hapus dari wishlist' : 'Tambah ke wishlist' ?>"
+                class="feature-action js-keranjang<?= $productWished ? ' is-active' : '' ?>"
+                aria-label="<?= $productWished ? 'Hapus dari keranjang' : 'Tambah ke keranjang' ?>"
                 aria-pressed="<?= $productWished ? 'true' : 'false' ?>"
-                title="Wishlist"><?= $productWished ? '♥' : '♡' ?></button>
+                title="Keranjang"><i class="bi <?= $productWished ? 'bi-cart-check-fill' : 'bi-cart-plus' ?>" aria-hidden="true"></i></button>
     </div>
 </div>

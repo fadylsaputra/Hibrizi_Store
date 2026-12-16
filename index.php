@@ -62,13 +62,13 @@ switch ($action) {
         $viewController->detailProduk();
         break;
 
-    case 'wishlist':
-        $viewController->productFeaturePage('wishlist');
+    case 'keranjang':
+        $viewController->productFeaturePage('keranjang');
         break;
 
-    case 'wishlist-toggle':
+    case 'keranjang-toggle':
         if ($method === 'POST') {
-            $viewController->toggleWishlist();
+            $viewController->toggleKeranjang();
         } else {
             http_response_code(405);
             echo "Method Not Allowed";
