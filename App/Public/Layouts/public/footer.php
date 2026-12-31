@@ -1,6 +1,7 @@
 
 
 
+<?php require_once APP_ROOT . '/App/Config/SiteConfig.php'; ?>
 <footer class="footer">
     <div class="footer-container">
 
@@ -15,17 +16,17 @@
             <div class="social-icons">
 
                 <!-- WhatsApp -->
-                <a href="https://wa.me/6281234567890" target="_blank">
+                <a href="<?= htmlspecialchars(hibrizi_whatsapp_url(), ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp Hibrizi Store">
                     <i class="fa-brands fa-whatsapp"></i>
                 </a>
 
                 <!-- TikTok -->
-                <a href="https://www.tiktok.com/@username" target="_blank">
+                <a href="https://www.tiktok.com/@rezkyputrixhibrizi?_r=1&_t=ZS-9Cg9s6dS68l" target="_blank">
                     <i class="fa-brands fa-tiktok"></i>
                 </a>
 
                 <!-- Instagram -->
-                <a href="https://www.instagram.com/username" target="_blank">
+                <a href="https://www.instagram.com/hibrizistore?evlk=enI1anc2MHVvbXI2&utm_source=qr" target="_blank">
                     <i class="fa-brands fa-instagram"></i>
                 </a>
 
@@ -36,9 +37,16 @@
         <div class="footer-links">
             <div>
                 <h3>Menu</h3>
-                <a href="index.php">Home</a>
+                <a href="index.php">Beranda</a>
+                <a href="index.php?action=iphone">iPhone</a>
+                <a href="index.php?action=android">Android</a>
+                <a href="index.php?action=contact">Kontak</a>
             </div>
-
+            <div>
+                <h3>Kontak Kategori</h3>
+                <a href="<?= htmlspecialchars(hibrizi_whatsapp_url('Halo Admin iPhone Hibrizi Store, saya ingin bertanya.', 'iPhone'), ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">WhatsApp iPhone</a>
+                <a href="<?= htmlspecialchars(hibrizi_whatsapp_url('Halo Admin Android Hibrizi Store, saya ingin bertanya.', 'Android'), ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">WhatsApp Android</a>
+            </div>
         </div>
 
     </div>
@@ -176,7 +184,10 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
 
 <?php
 require_once APP_ROOT . '/App/Config/SiteConfig.php';
-$waUrl = hibrizi_whatsapp_url(isset($waMessage) ? (string) $waMessage : null);
+$waUrl = hibrizi_whatsapp_url(
+    isset($waMessage) ? (string) $waMessage : null,
+    isset($waKategori) ? (string) $waKategori : null
+);
 ?>
 <link rel="stylesheet" href="/App/Public/CSS/pages/whatsapp-float.css?v=1">
 <a class="wa-float"

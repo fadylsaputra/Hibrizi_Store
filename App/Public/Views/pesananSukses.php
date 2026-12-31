@@ -59,7 +59,14 @@
                 </div>
                 <div class="ord-row">
                     <span>Metode pembayaran</span>
-                    <span><span class="ord-pay-badge"><?= htmlspecialchars($order['metode_pembayaran'] ?? 'COD') ?></span></span>
+                    <span>
+                        <span class="ord-pay-badge">
+                            <?= htmlspecialchars($order['metode_pembayaran'] ?? 'COD') ?>
+                            <?php if (!empty($order['bank_tujuan']) && ($order['metode_pembayaran'] ?? '') === 'Transfer'): ?>
+                                &bull; <?= htmlspecialchars($order['bank_tujuan']) ?>
+                            <?php endif; ?>
+                        </span>
+                    </span>
                 </div>
                 <div class="ord-row total">
                     <span>Total</span>
@@ -89,6 +96,7 @@
     </div>
 </div>
 
+<?php $waKategori = $order['kategori'] ?? null; ?>
 <?php require_once APP_ROOT . '/App/Public/Layouts/public/footer.php'; ?>
 
 </body>

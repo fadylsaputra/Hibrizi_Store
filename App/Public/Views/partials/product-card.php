@@ -11,19 +11,27 @@ $productJson = htmlspecialchars(
     'UTF-8'
 );
 $productWished = in_array((int) ($product['id'] ?? 0), hibrizi_keranjang_ids(), true);
+$productImageCount = (int) ($product['image_count'] ?? 1);
 ?>
 <div class="product-card feature-product-card" data-product-id="<?= (int) ($product['id'] ?? 0) ?>" data-product="<?= $productJson ?>">
-    <picture>
-        <?php if ($productWebpExists): ?>
-            <source type="image/webp" srcset="/App/Public/Uploads/<?= htmlspecialchars($productWebp, ENT_QUOTES, 'UTF-8') ?>">
+    <div class="product-card-media">
+        <picture>
+            <?php if ($productWebpExists): ?>
+                <source type="image/webp" srcset="/App/Public/Uploads/<?= htmlspecialchars($productWebp, ENT_QUOTES, 'UTF-8') ?>">
+            <?php endif; ?>
+            <img
+                src="/App/Public/Uploads/<?= htmlspecialchars($productPhoto, ENT_QUOTES, 'UTF-8') ?>"
+                alt="<?= htmlspecialchars($product['nama_produk'] ?? 'Produk Hibrizi Store', ENT_QUOTES, 'UTF-8') ?>"
+                width="600" height="750"
+                loading="lazy" decoding="async" fetchpriority="low"
+            >
+        </picture>
+        <?php if ($productImageCount > 1): ?>
+            <span class="product-photo-badge" title="<?= $productImageCount ?> foto tersedia">
+                <i class="bi bi-images" aria-hidden="true"></i> <?= $productImageCount ?>
+            </span>
         <?php endif; ?>
-        <img
-            src="/App/Public/Uploads/<?= htmlspecialchars($productPhoto, ENT_QUOTES, 'UTF-8') ?>"
-            alt="<?= htmlspecialchars($product['nama_produk'] ?? 'Produk Hibrizi Store', ENT_QUOTES, 'UTF-8') ?>"
-            width="600" height="750"
-            loading="lazy" decoding="async" fetchpriority="low"
-        >
-    </picture>
+    </div>
     <h3><?= htmlspecialchars($product['nama_produk'] ?? '') ?></h3>
     <p><?= htmlspecialchars($product['merek'] ?? '') ?></p>
     <h4>Rp <?= number_format((float) ($product['harga'] ?? 0), 0, ',', '.') ?></h4>

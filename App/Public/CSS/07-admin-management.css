@@ -800,3 +800,337 @@
         width: 100%;
     }
 }
+
+/*==============================
+   MULTI-FOTO PRODUK & RAM ENUM
+==============================*/
+.admin-products-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.admin-secondary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 11px 16px;
+    border: 1px solid #c9d8f4;
+    background: #fff;
+    color: #2458b8;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+.admin-secondary-button:hover {
+    background: #eef4ff;
+}
+.admin-photo-wrap {
+    position: relative;
+    display: inline-block;
+}
+.admin-photo-count {
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #2458b8;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(36, 88, 184, 0.35);
+}
+
+/* Preview upload */
+.admin-upload-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+}
+.admin-upload-preview:empty {
+    display: none;
+}
+.admin-preview-thumb {
+    width: 82px;
+    height: 82px;
+    object-fit: cover;
+    border: 1px solid #dce5f2;
+    border-radius: 10px;
+    background: #f8fafd;
+}
+
+/* Galeri edit produk */
+.admin-gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 14px;
+    margin-top: 6px;
+}
+.admin-gallery-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid #dce5f2;
+    border-radius: 12px;
+    background: #fbfcfe;
+}
+.admin-gallery-item.is-primary {
+    border-color: #2458b8;
+    box-shadow: 0 0 0 2px rgba(36, 88, 184, 0.14);
+}
+.admin-gallery-badge {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #2458b8;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.admin-gallery-item img {
+    width: 100%;
+    height: 125px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #fff;
+    display: block;
+}
+.admin-gallery-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.admin-gal-btn {
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: 0.15s ease;
+}
+.admin-gal-btn.primary {
+    background: #eef4ff;
+    color: #2458b8;
+    border-color: #d4e3fc;
+}
+.admin-gal-btn.primary:hover {
+    background: #dce8ff;
+}
+.admin-gal-btn.danger {
+    background: #fff1f1;
+    color: #c81e1e;
+    border-color: #fecaca;
+}
+.admin-gal-btn.danger:hover {
+    background: #fee2e2;
+}
+.admin-inline-alert {
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+}
+.admin-inline-alert.is-ok {
+    background: #ecfdf3;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+}
+.admin-inline-alert.is-err {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
+/* RAM ENUM adder inline */
+.admin-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.admin-inline-add-btn {
+    padding: 3px 9px;
+    border: 1px solid #c9d8f4;
+    border-radius: 999px;
+    background: #f0f5ff;
+    color: #2458b8;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.admin-inline-add-btn:hover {
+    background: #dce8ff;
+}
+.admin-ram-adder {
+    margin-top: 4px;
+    padding: 10px;
+    border: 1px dashed #c9d8f4;
+    border-radius: 10px;
+    background: #f7faff;
+}
+.admin-ram-adder[hidden] {
+    display: none !important;
+}
+.admin-ram-adder-row {
+    display: flex;
+    gap: 8px;
+}
+.admin-ram-adder-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px !important;
+    font-size: 13px !important;
+}
+.admin-ram-save-btn {
+    flex-shrink: 0;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #2458b8;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.admin-ram-save-btn:hover {
+    background: #17458f;
+}
+.admin-ram-msg {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #64748b;
+}
+.admin-ram-msg.is-ok { color: #15803d; font-weight: 600; }
+.admin-ram-msg.is-err { color: #b91c1c; font-weight: 600; }
+
+/* Modal Kelola RAM */
+.admin-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1500;
+    background: rgba(15, 23, 42, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+}
+.admin-modal[hidden] {
+    display: none !important;
+}
+.admin-modal-box {
+    width: 100%;
+    max-width: 520px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: #fff;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+}
+.admin-modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+.admin-modal-head h3 {
+    margin: 0 0 4px;
+    font-size: 19px;
+    color: #172033;
+}
+.admin-modal-head p {
+    margin: 0;
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.5;
+}
+.admin-modal-close {
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.admin-modal-close:hover {
+    background: #e2e8f0;
+}
+.admin-ram-modal-add {
+    display: flex;
+    gap: 10px;
+}
+.admin-ram-modal-add input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #dce3ed;
+    border-radius: 8px;
+    font-size: 14px;
+}
+.admin-ram-chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #eef2f7;
+}
+.admin-ram-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: #f4f7fc;
+    border: 1px solid #dce5f2;
+    font-size: 13px;
+    font-weight: 700;
+    color: #172033;
+}
+.admin-ram-chip small {
+    font-size: 11px;
+    font-weight: 500;
+    color: #64748b;
+}
+.admin-ram-chip-del {
+    width: 18px;
+    height: 18px;
+    border: 0;
+    border-radius: 50%;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+.admin-ram-chip-del:hover {
+    background: #fecaca;
+}

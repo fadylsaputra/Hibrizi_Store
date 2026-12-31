@@ -39,11 +39,17 @@ class Order {
             // Pengurangan dilakukan ketika admin mengonfirmasi pesanan ke status diproses.
 
             // Harga diambil dari database, bukan dari input browser.
+            $metode = in_array($data['metode_pembayaran'] ?? 'COD', self::PAYMENT_METHODS, true)
+                ? $data['metode_pembayaran'] : 'COD';
+            $bankTujuan = $metode === 'Transfer'
+                ? (trim((string) ($data['bank_tujuan'] ?? '')) ?: null)
+                : null;
+
             $orderStmt = $this->conn->prepare(
                 "INSERT INTO orders
-                    (user_id, product_id, nama_penerima, alamat, no_hp, metode_pembayaran, bukti_pembayaran, harga, harga_modal)
+                    (user_id, product_id, nama_penerima, alamat, no_hp, metode_pembayaran, bank_tujuan, bukti_pembayaran, harga, harga_modal)
                  VALUES
-                    (:user_id, :product_id, :nama_penerima, :alamat, :no_hp, :metode, :bukti, :harga, :harga_modal)"
+                    (:user_id, :product_id, :nama_penerima, :alamat, :no_hp, :metode, :bank_tujuan, :bukti, :harga, :harga_modal)"
             );
             $orderStmt->execute([
                 ':user_id' => (int) $data['user_id'],
@@ -51,8 +57,8 @@ class Order {
                 ':nama_penerima' => $data['nama_penerima'],
                 ':alamat' => $data['alamat'],
                 ':no_hp' => $data['no_hp'],
-                ':metode' => in_array($data['metode_pembayaran'] ?? 'COD', self::PAYMENT_METHODS, true)
-                    ? $data['metode_pembayaran'] : 'COD',
+                ':metode' => $metode,
+                ':bank_tujuan' => $bankTujuan,
                 ':bukti' => $data['bukti_pembayaran'] ?? null,
                 ':harga' => $product['harga'],
                 ':harga_modal' => $product['harga_modal']
@@ -84,7 +90,7 @@ class Order {
     public function findByIdForUser(int $id, int $userId) {
 
         $stmt = $this->conn->prepare(
-            "SELECT o.*, COALESCE(p.nama_produk, 'Produk tidak tersedia') AS nama_produk, p.foto
+            "SELECT o.*, COALESCE(p.nama_produk, 'Produk tidak tersedia') AS nama_produk, p.foto, p.kategori
              FROM orders o
              LEFT JOIN products p ON p.id = o.product_id
              WHERE o.id = :id AND o.user_id = :user_id
@@ -128,7 +134,7 @@ class Order {
     public function getAllOrders(): array {
 
         $stmt = $this->conn->prepare(
-            "SELECT o.*, p.nama_produk, p.foto
+            "SELECT o.*, p.nama_produk, p.foto, p.kategori
              FROM orders o
              LEFT JOIN products p ON p.id = o.product_id
              ORDER BY (o.status = 'menunggu') DESC, o.created_at DESC, o.id DESC"

@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Buat Pesanan - Hibrizi Store</title>
+    <title>Buat Pesanan Hibrizi Store</title>
     <?php require_once APP_ROOT . '/App/Public/Layouts/public/header.php'; ?>
-    <link rel="stylesheet" href="/App/Public/CSS/order.css?v=2">
+    <link rel="stylesheet" href="/App/Public/CSS/order.css?v=3">
 </head>
 <body>
 
@@ -97,16 +97,53 @@
                 </div>
 
                 <!-- DETAIL TRANSFER (tampil hanya jika memilih Transfer) -->
+                <?php
+                    $produkKategori = hibrizi_normalize_category($product['kategori'] ?? 'Android');
+                    $hasMultipleBanks = count($bankAccounts) > 1;
+                    $selectedBank = (string) ($old['bank_tujuan'] ?? ($bankAccounts[0]['code'] ?? ''));
+                ?>
                 <div class="ord-transfer" id="transferBox" hidden>
                     <div class="ord-bank">
-                        <div class="ord-bank-label">Transfer ke rekening</div>
-                        <div class="ord-bank-name"><?= htmlspecialchars(HIBRIZI_BANK_NAME) ?></div>
-                        <div class="ord-bank-number-row">
-                            <span class="ord-bank-number" id="bankNumber"><?= htmlspecialchars(HIBRIZI_BANK_ACCOUNT) ?></span>
-                            <button type="button" class="ord-copy" id="copyBank"
-                                    data-number="<?= htmlspecialchars(preg_replace('/\D+/', '', HIBRIZI_BANK_ACCOUNT)) ?>">Salin</button>
+                        <div class="ord-bank-header">
+                            <div>
+                                <div class="ord-bank-label">Transfer ke rekening kategori <?= htmlspecialchars($produkKategori) ?></div>
+                                <small class="ord-bank-sub">
+                                    <?= $hasMultipleBanks
+                                        ? 'Pilih salah satu rekening resmi berikut, lalu unggah bukti transfer.'
+                                        : 'Silakan transfer ke rekening resmi berikut, lalu unggah bukti transfer.' ?>
+                                </small>
+                            </div>
+                            <span class="ord-cat-badge cat-<?= strtolower($produkKategori) ?>"><?= htmlspecialchars($produkKategori) ?></span>
                         </div>
-                        <div class="ord-bank-holder">a.n. <?= htmlspecialchars(HIBRIZI_BANK_HOLDER) ?></div>
+
+                        <div class="ord-bank-list">
+                            <?php foreach ($bankAccounts as $idx => $acct): ?>
+                                <?php
+                                    $code = (string) $acct['code'];
+                                    $cleanNum = preg_replace('/\D+/', '', (string) $acct['account']);
+                                    $isChecked = $selectedBank === $code || ($selectedBank === '' && $idx === 0);
+                                ?>
+                                <label class="ord-bank-item<?= $hasMultipleBanks ? ' selectable' : '' ?>">
+                                    <?php if ($hasMultipleBanks): ?>
+                                        <input type="radio" class="ord-bank-radio" name="bank_tujuan"
+                                               value="<?= htmlspecialchars($code) ?>"
+                                               <?= $isChecked ? 'checked' : '' ?>>
+                                    <?php else: ?>
+                                        <input type="hidden" name="bank_tujuan" value="<?= htmlspecialchars($code) ?>">
+                                    <?php endif; ?>
+                                    <div class="ord-bank-item-body">
+                                        <div class="ord-bank-name"><?= htmlspecialchars($acct['bank']) ?></div>
+                                        <div class="ord-bank-number-row">
+                                            <span class="ord-bank-number"><?= htmlspecialchars($acct['account']) ?></span>
+                                            <button type="button" class="ord-copy js-copy-bank"
+                                                    data-number="<?= htmlspecialchars($cleanNum) ?>">Salin</button>
+                                        </div>
+                                        <div class="ord-bank-holder">a.n. <?= htmlspecialchars($acct['holder']) ?></div>
+                                    </div>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+
                         <div class="ord-bank-total">
                             Jumlah transfer: <strong>Rp <?= number_format($product['harga'], 0, ',', '.') ?></strong>
                         </div>
@@ -175,7 +212,6 @@
     var box = document.getElementById('transferBox');
     var file = document.getElementById('bukti_pembayaran');
     var preview = document.getElementById('proofPreview');
-    var copyBtn = document.getElementById('copyBank');
     var maxBytes = 5 * 1024 * 1024;
 
     function isTransfer() {
@@ -207,33 +243,37 @@
         preview.hidden = false;
     });
 
-    copyBtn.addEventListener('click', function () {
-        var number = copyBtn.dataset.number;
-        var done = function () {
-            copyBtn.textContent = 'Tersalin \u2713';
-            copyBtn.classList.add('copied');
-            setTimeout(function () {
-                copyBtn.textContent = 'Salin';
-                copyBtn.classList.remove('copied');
-            }, 2000);
-        };
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(number).then(done);
-        } else {
-            // Cadangan untuk HTTP / browser lama
-            var tmp = document.createElement('textarea');
-            tmp.value = number;
-            tmp.style.position = 'fixed';
-            tmp.style.opacity = '0';
-            document.body.appendChild(tmp);
-            tmp.select();
-            try { document.execCommand('copy'); done(); } catch (e) {}
-            document.body.removeChild(tmp);
-        }
+    form.querySelectorAll('.js-copy-bank').forEach(function (copyBtn) {
+        copyBtn.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var number = copyBtn.dataset.number;
+            var done = function () {
+                copyBtn.textContent = 'Tersalin \u2713';
+                copyBtn.classList.add('copied');
+                setTimeout(function () {
+                    copyBtn.textContent = 'Salin';
+                    copyBtn.classList.remove('copied');
+                }, 2000);
+            };
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(number).then(done);
+            } else {
+                var tmp = document.createElement('textarea');
+                tmp.value = number;
+                tmp.style.position = 'fixed';
+                tmp.style.opacity = '0';
+                document.body.appendChild(tmp);
+                tmp.select();
+                try { document.execCommand('copy'); done(); } catch (err) {}
+                document.body.removeChild(tmp);
+            }
+        });
     });
 })();
 </script>
 
+<?php $waKategori = $product['kategori'] ?? null; ?>
 <?php require_once APP_ROOT . '/App/Public/Layouts/public/footer.php'; ?>
 
 </body>

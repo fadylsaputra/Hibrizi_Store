@@ -1,8 +1,31 @@
-
 /* =====================================================
    HIBRIZI STORE - PRODUCT CARD ACTIONS
    Detail Produk sebagai tombol utama
 ===================================================== */
+
+/* MEDIA & BADGE JUMLAH FOTO */
+.product-card-media {
+    position: relative;
+    width: 100%;
+}
+
+.product-photo-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    backdrop-filter: blur(4px);
+    pointer-events: none;
+}
 
 .product-card-actions {
     display: flex;

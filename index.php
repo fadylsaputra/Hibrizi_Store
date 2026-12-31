@@ -23,6 +23,8 @@ define('HIBRIZI_ADMIN_ACTIONS', [
     'dashboard',
     'products-admin', 'create-product', 'store-product',
     'edit-product', 'update-product', 'delete-product',
+    'delete-product-image', 'set-primary-product-image',
+    'ram-options', 'add-ram-option', 'delete-ram-option',
     'banners', 'create-banner', 'store-banner',
     'edit-banner', 'update-banner', 'delete-banner',
     'orders-admin', 'update-order-status', 'order-notif', 'laporan-penjualan',
@@ -60,6 +62,11 @@ switch ($action) {
 
     case 'detail-produk':
         $viewController->detailProduk();
+        break;
+
+    case 'contact':
+    case 'kontak':
+        $viewController->contact();
         break;
 
     case 'keranjang':
@@ -326,6 +333,51 @@ case 'delete-product':
             echo "Method Not Allowed";
         }
 
+        break;
+
+    case 'delete-product-image':
+        if ($method === 'POST') {
+            $viewController->deleteProductImage();
+        } else {
+            http_response_code(405);
+            echo "Method Not Allowed";
+        }
+        break;
+
+    case 'set-primary-product-image':
+        if ($method === 'POST') {
+            $viewController->setPrimaryProductImage();
+        } else {
+            http_response_code(405);
+            echo "Method Not Allowed";
+        }
+        break;
+
+    case 'ram-options':
+        if ($method === 'GET') {
+            $viewController->ramOptionsJson();
+        } else {
+            http_response_code(405);
+            echo "Method Not Allowed";
+        }
+        break;
+
+    case 'add-ram-option':
+        if ($method === 'POST') {
+            $viewController->addRamOption();
+        } else {
+            http_response_code(405);
+            echo "Method Not Allowed";
+        }
+        break;
+
+    case 'delete-ram-option':
+        if ($method === 'POST') {
+            $viewController->deleteRamOption();
+        } else {
+            http_response_code(405);
+            echo "Method Not Allowed";
+        }
         break;
 
 // Order Admin routes

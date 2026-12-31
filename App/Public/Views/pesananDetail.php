@@ -33,7 +33,7 @@ $statusNote = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pesanan #<?= str_pad((string) (int) $order['id'], 5, '0', STR_PAD_LEFT) ?> - Hibrizi Store</title>
+    <title>Detail Pesanan </title>
     <?php require_once APP_ROOT . '/App/Public/Layouts/public/header.php'; ?>
     <link rel="stylesheet" href="/App/Public/CSS/pages/profile.css?v=1">
 </head>
@@ -103,6 +103,10 @@ $statusNote = [
         <dl class="prf-info">
             <dt>Metode</dt>
             <dd><?= $e($order['metode_pembayaran'] ?? 'COD') ?></dd>
+            <?php if (($order['metode_pembayaran'] ?? 'COD') === 'Transfer' && !empty($order['bank_tujuan'])): ?>
+                <dt>Bank tujuan</dt>
+                <dd><?= $e($order['bank_tujuan']) ?></dd>
+            <?php endif; ?>
             <?php if (($order['metode_pembayaran'] ?? 'COD') === 'Transfer' && !empty($order['bukti_pembayaran'])): ?>
                 <dt>Bukti transfer</dt>
                 <dd>
@@ -129,6 +133,7 @@ $statusNote = [
 
 </main>
 
+<?php $waKategori = $order['kategori'] ?? null; ?>
 <?php require_once APP_ROOT . '/App/Public/Layouts/public/footer.php'; ?>
 
 </body>

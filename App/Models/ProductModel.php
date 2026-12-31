@@ -109,7 +109,7 @@ class Product {
 
         $stmt = $this->conn->prepare($query);
 
-        return $stmt->execute([
+        $ok = $stmt->execute([
             ':nama_produk' => $data['nama_produk'],
             ':merek' => $data['merek'],
             ':harga' => $data['harga'],
@@ -124,6 +124,8 @@ class Product {
             ':kategori' => $data['kategori'],
             ':garansi' => $data['garansi']
         ]);
+
+        return $ok ? (int) $this->conn->lastInsertId() : 0;
     }
 
     public function updateProduct($id, $data) {
@@ -383,6 +385,375 @@ public function filterProducts($keyword = '', $filters = []) {
         $stmt->execute($params);
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // ===== Galeri multi-foto produk =====
+
+    public function getProductImages(int $productId): array {
+        try {
+            $stmt = $this->conn->prepare(
+                "SELECT id, product_id, foto, urutan, created_at
+                 FROM product_images
+                 WHERE product_id = :product_id
+                 ORDER BY urutan ASC, id ASC"
+            );
+            $stmt->execute([':product_id' => $productId]);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $exception) {
+            error_log('[HIBRIZI][PRODUCT_IMAGES][LIST] ' . $exception->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * Daftar foto produk terurut (foto utama selalu di posisi pertama, tanpa duplikat).
+     * @return string[]
+     */
+    public function getProductGallery(array $product): array {
+        $productId = (int) ($product['id'] ?? 0);
+        $primary = basename((string) ($product['foto'] ?? ''));
+        $gallery = [];
+
+        if ($primary !== '') {
+            $gallery[] = $primary;
+        }
+
+        if ($productId > 0) {
+            foreach ($this->getProductImages($productId) as $row) {
+                $file = basename((string) ($row['foto'] ?? ''));
+                if ($file !== '' && !in_array($file, $gallery, true)) {
+                    $gallery[] = $file;
+                }
+            }
+        }
+
+        return $gallery;
+    }
+
+    /**
+     * Menghitung jumlah foto per produk untuk badge galeri di katalog & admin.
+     * @param int[] $productIds
+     * @return array<int,int>
+     */
+    public function getProductImageCounts(array $productIds): array {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $productIds), static fn($v) => $v > 0)));
+        if (!$ids) {
+            return [];
+        }
+
+        try {
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = $this->conn->prepare(
+                "SELECT product_id, COUNT(DISTINCT foto) AS total
+                 FROM product_images
+                 WHERE product_id IN ($placeholders)
+                 GROUP BY product_id"
+            );
+            $stmt->execute($ids);
+            $counts = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $counts[(int) $row['product_id']] = (int) $row['total'];
+            }
+            return $counts;
+        } catch (Throwable $exception) {
+            error_log('[HIBRIZI][PRODUCT_IMAGES][COUNT] ' . $exception->getMessage());
+            return [];
+        }
+    }
+
+    public function attachImageCounts(array &$products): void {
+        if (!$products) {
+            return;
+        }
+        $ids = array_column($products, 'id');
+        $counts = $this->getProductImageCounts($ids);
+        foreach ($products as &$product) {
+            $pid = (int) ($product['id'] ?? 0);
+            $hasMain = !empty($product['foto']) ? 1 : 0;
+            $product['image_count'] = max($hasMain, $counts[$pid] ?? 0);
+        }
+        unset($product);
+    }
+
+    public function addProductImage(int $productId, string $fileName, ?int $urutan = null): bool {
+        try {
+            if ($urutan === null) {
+                $maxStmt = $this->conn->prepare(
+                    "SELECT COALESCE(MAX(urutan), -1) + 1 FROM product_images WHERE product_id = :product_id"
+                );
+                $maxStmt->execute([':product_id' => $productId]);
+                $urutan = (int) $maxStmt->fetchColumn();
+            }
+
+            $stmt = $this->conn->prepare(
+                "INSERT INTO product_images (product_id, foto, urutan)
+                 VALUES (:product_id, :foto, :urutan)"
+            );
+            return $stmt->execute([
+                ':product_id' => $productId,
+                ':foto' => basename($fileName),
+                ':urutan' => $urutan
+            ]);
+        } catch (Throwable $exception) {
+            error_log('[HIBRIZI][PRODUCT_IMAGES][ADD] ' . $exception->getMessage());
+            return false;
+        }
+    }
+
+    public function getProductImageById(int $imageId, int $productId): ?array {
+        try {
+            $stmt = $this->conn->prepare(
+                "SELECT id, product_id, foto, urutan
+                 FROM product_images
+                 WHERE id = :id AND product_id = :product_id
+                 LIMIT 1"
+            );
+            $stmt->execute([':id' => $imageId, ':product_id' => $productId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            return $row ?: null;
+        } catch (Throwable $exception) {
+            error_log('[HIBRIZI][PRODUCT_IMAGES][FIND] ' . $exception->getMessage());
+            return null;
+        }
+    }
+
+    public function deleteProductImage(int $imageId, int $productId): bool {
+        try {
+            $stmt = $this->conn->prepare(
+                "DELETE FROM product_images WHERE id = :id AND product_id = :product_id"
+            );
+            return $stmt->execute([':id' => $imageId, ':product_id' => $productId]);
+        } catch (Throwable $exception) {
+            error_log('[HIBRIZI][PRODUCT_IMAGES][DELETE] ' . $exception->getMessage());
+            return false;
+        }
+    }
+
+    public function deleteProductImagesByFile(int $productId, string $fileName): bool {
+        try {
+            $stmt = $this->conn->prepare(
+                "DELETE FROM product_images WHERE product_id = :product_id AND foto = :foto"
+            );
+            return $stmt->execute([':product_id' => $productId, ':foto' => basename($fileName)]);
+        } catch (Throwable $exception) {
+            error_log('[HIBRIZI][PRODUCT_IMAGES][DELETE_FILE] ' . $exception->getMessage());
+            return false;
+        }
+    }
+
+    public function setPrimaryProductPhoto(int $productId, string $fileName): bool {
+        try {
+            $fileName = basename($fileName);
+            $this->conn->beginTransaction();
+
+            $update = $this->conn->prepare("UPDATE products SET foto = :foto WHERE id = :id");
+            $update->execute([':foto' => $fileName, ':id' => $productId]);
+
+            // Urutkan ulang: foto utama urutan 0, lainnya naik
+            $bump = $this->conn->prepare(
+                "UPDATE product_images SET urutan = urutan + 1 WHERE product_id = :product_id AND foto <> :foto"
+            );
+            $bump->execute([':product_id' => $productId, ':foto' => $fileName]);
+
+            $setMain = $this->conn->prepare(
+                "UPDATE product_images SET urutan = 0 WHERE product_id = :product_id AND foto = :foto"
+            );
+            $setMain->execute([':product_id' => $productId, ':foto' => $fileName]);
+
+            $this->conn->commit();
+            return true;
+        } catch (Throwable $exception) {
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            error_log('[HIBRIZI][PRODUCT_IMAGES][PRIMARY] ' . $exception->getMessage());
+            return false;
+        }
+    }
+
+    // ===== Opsi RAM dinamis (tetap memakai tipe kolom MySQL ENUM) =====
+
+    private static function ramToMegabytes(string $value): int {
+        if (!preg_match('/^(\d+)\s*(MB|GB|TB)$/i', trim($value), $m)) {
+            return PHP_INT_MAX;
+        }
+        $num = (int) $m[1];
+        $unit = strtoupper($m[2]);
+        $multiplier = ['MB' => 1, 'GB' => 1024, 'TB' => 1048576][$unit] ?? 1024;
+        return $num * $multiplier;
+    }
+
+    private function sortRamOptions(array $values): array {
+        usort($values, static function (string $a, string $b): int {
+            $diff = self::ramToMegabytes($a) <=> self::ramToMegabytes($b);
+            return $diff !== 0 ? $diff : strnatcasecmp($a, $b);
+        });
+        return array_values($values);
+    }
+
+    /**
+     * Membaca daftar opsi RAM langsung dari definisi ENUM kolom `products.ram`.
+     * @return string[]
+     */
+    public function getRamOptions(): array {
+        $fallback = ['2GB', '3GB', '4GB', '6GB', '8GB', '12GB', '16GB', '18GB', '24GB'];
+
+        try {
+            $stmt = $this->conn->query(
+                "SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'products' AND COLUMN_NAME = 'ram'
+                 LIMIT 1"
+            );
+            $columnType = (string) ($stmt->fetchColumn() ?: '');
+            if (preg_match('/^enum\((.*)\)$/i', $columnType, $matches)) {
+                preg_match_all("/'((?:[^']|'')*)'/", $matches[1], $valueMatches);
+                $options = array_map(
+                    static fn(string $v): string => str_replace("''", "'", $v),
+                    $valueMatches[1] ?? []
+                );
+                $options = array_values(array_unique(array_filter($options, static fn($v) => $v !== '')));
+                if ($options) {
+                    return $this->sortRamOptions($options);
+                }
+            }
+        } catch (Throwable $exception) {
+            error_log('[HIBRIZI][RAM][LIST] ' . $exception->getMessage());
+        }
+
+        return $fallback;
+    }
+
+    /**
+     * Jumlah produk yang memakai masing-masing nilai RAM.
+     * @return array<string,int>
+     */
+    public function getRamUsageCounts(): array {
+        try {
+            $stmt = $this->conn->query(
+                "SELECT ram, COUNT(*) AS total FROM products GROUP BY ram"
+            );
+            $counts = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $counts[(string) $row['ram']] = (int) $row['total'];
+            }
+            return $counts;
+        } catch (Throwable $exception) {
+            error_log('[HIBRIZI][RAM][COUNTS] ' . $exception->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * Menambahkan nilai baru ke ENUM kolom `products.ram`.
+     * @return array{success:bool,value:?string,options:string[],message:string}
+     */
+    public function addRamOption(string $rawValue): array {
+        $normalized = strtoupper(preg_replace('/\s+/', '', trim($rawValue)));
+        // Jika admin hanya mengetik angka (mis. "32"), otomatis tambahkan "GB".
+        if (preg_match('/^[1-9][0-9]{0,2}$/', $normalized)) {
+            $normalized .= 'GB';
+        }
+
+        $current = $this->getRamOptions();
+
+        if (!preg_match('/^[1-9][0-9]{0,2}(?:MB|GB|TB)$/', $normalized)) {
+            return [
+                'success' => false,
+                'value' => null,
+                'options' => $current,
+                'message' => 'Format RAM tidak valid. Contoh yang benar: 10GB, 32GB, 512MB, atau 1TB.'
+            ];
+        }
+
+        foreach ($current as $existing) {
+            if (strcasecmp($existing, $normalized) === 0) {
+                return [
+                    'success' => false,
+                    'value' => $existing,
+                    'options' => $current,
+                    'message' => 'Opsi RAM ' . $existing . ' sudah tersedia.'
+                ];
+            }
+        }
+
+        $updated = $this->sortRamOptions(array_merge($current, [$normalized]));
+        $quoted = array_map(fn(string $v): string => $this->conn->quote($v), $updated);
+
+        try {
+            $this->conn->exec(
+                "ALTER TABLE `products` MODIFY COLUMN `ram` ENUM(" . implode(',', $quoted) . ") NOT NULL"
+            );
+            return [
+                'success' => true,
+                'value' => $normalized,
+                'options' => $updated,
+                'message' => 'Opsi RAM ' . $normalized . ' berhasil ditambahkan.'
+            ];
+        } catch (Throwable $exception) {
+            error_log('[HIBRIZI][RAM][ADD] ' . $exception->getMessage());
+            return [
+                'success' => false,
+                'value' => null,
+                'options' => $current,
+                'message' => 'Gagal memperbarui ENUM RAM di database. Pastikan akun database memiliki izin ALTER TABLE.'
+            ];
+        }
+    }
+
+    /**
+     * Menghapus opsi RAM dari ENUM jika belum digunakan oleh produk mana pun.
+     * @return array{success:bool,options:string[],message:string}
+     */
+    public function deleteRamOption(string $rawValue): array {
+        $target = trim($rawValue);
+        $current = $this->getRamOptions();
+
+        if (!in_array($target, $current, true)) {
+            return [
+                'success' => false,
+                'options' => $current,
+                'message' => 'Opsi RAM tidak ditemukan.'
+            ];
+        }
+
+        if (count($current) <= 1) {
+            return [
+                'success' => false,
+                'options' => $current,
+                'message' => 'Minimal harus tersisa satu opsi RAM.'
+            ];
+        }
+
+        $usage = $this->getRamUsageCounts();
+        $usedBy = $usage[$target] ?? 0;
+        if ($usedBy > 0) {
+            return [
+                'success' => false,
+                'options' => $current,
+                'message' => "Opsi RAM {$target} sedang dipakai oleh {$usedBy} produk sehingga tidak dapat dihapus."
+            ];
+        }
+
+        $updated = array_values(array_filter($current, static fn(string $v): bool => $v !== $target));
+        $quoted = array_map(fn(string $v): string => $this->conn->quote($v), $updated);
+
+        try {
+            $this->conn->exec(
+                "ALTER TABLE `products` MODIFY COLUMN `ram` ENUM(" . implode(',', $quoted) . ") NOT NULL"
+            );
+            return [
+                'success' => true,
+                'options' => $updated,
+                'message' => "Opsi RAM {$target} berhasil dihapus."
+            ];
+        } catch (Throwable $exception) {
+            error_log('[HIBRIZI][RAM][DELETE] ' . $exception->getMessage());
+            return [
+                'success' => false,
+                'options' => $current,
+                'message' => 'Gagal menghapus opsi RAM dari ENUM database.'
+            ];
+        }
     }
 
 }

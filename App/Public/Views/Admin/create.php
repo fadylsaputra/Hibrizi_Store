@@ -5,25 +5,6 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
 ?>
 <?php require_once APP_ROOT . '/App/Public/Layouts/public/navbar.php'; ?>
 
-<script>
-    const kategoriProduk = document.getElementById('kategoriProduk');
-    const garansiWrapper = document.getElementById('garansiWrapper');
-    const garansi = document.getElementById('garansi');
-
-    function aturGaransi() {
-        if (kategoriProduk.value === 'iPhone') {
-            garansiWrapper.style.display = '';
-        } else {
-            garansiWrapper.style.display = 'none';
-            garansi.value = '';
-        }
-    }
-
-    kategoriProduk.addEventListener('change', aturGaransi);
-
-    aturGaransi();
-</script>
-
 <div class="admin-layout">
 
     <!-- SIDEBAR ADMIN -->
@@ -169,17 +150,28 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                         <input type="text" name="warna">
                     </div>
 
-                    <!-- RAM -->
+                    <!-- RAM (tetap ENUM, opsi bisa ditambah oleh admin) -->
                     <div class="admin-product-form-group">
-                        <label>RAM</label>
+                        <div class="admin-label-row">
+                            <label for="ramSelect">RAM</label>
+                            <button type="button" class="admin-inline-add-btn" id="toggleAddRamBtn">+ Tambah RAM</button>
+                        </div>
 
-                        <select name="ram" required>
-                            <?php foreach (['2GB', '3GB', '4GB', '6GB', '8GB', '12GB', '16GB', '18GB', '24GB'] as $v): ?>
-                                <option value="<?= $v ?>">
-                                    <?= $v ?>
+                        <select name="ram" id="ramSelect" required>
+                            <?php foreach (($ramOptions ?? ['2GB', '3GB', '4GB', '6GB', '8GB', '12GB', '16GB', '18GB', '24GB']) as $v): ?>
+                                <option value="<?= htmlspecialchars($v) ?>">
+                                    <?= htmlspecialchars($v) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
+
+                        <div class="admin-ram-adder" id="ramAdderBox" hidden>
+                            <div class="admin-ram-adder-row">
+                                <input type="text" id="newRamInput" placeholder="Contoh: 32GB atau 10GB" maxlength="10">
+                                <button type="button" id="saveNewRamBtn" class="admin-ram-save-btn">Simpan</button>
+                            </div>
+                            <small class="admin-ram-msg" id="ramAdderMsg" aria-live="polite"></small>
+                        </div>
                     </div>
 
                     <!-- MEMORI INTERNAL -->
@@ -201,19 +193,41 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                         <textarea name="deskripsi"></textarea>
                     </div>
 
-                    <!-- FOTO PRODUK -->
+                    <!-- FOTO PRODUK UTAMA -->
                     <div class="admin-product-form-group full-width">
-                        <label>Foto Produk</label>
+                        <label>Foto Utama Produk <small>(tampil sebagai sampul katalog, mis. bagian depan)</small></label>
 
                         <input
                             type="file"
                             name="foto"
+                            id="fotoUtamaInput"
                             accept="image/jpeg,image/png,image/webp"
                             required
                         >
 
+                        <div class="admin-upload-preview" id="previewUtama"></div>
+
                         <span class="admin-product-form-note">
-                            Format gambar yang didukung: JPG, PNG, dan WEBP.
+                            Format gambar yang didukung: JPG, PNG, dan WEBP (maks. 5 MB per foto).
+                        </span>
+                    </div>
+
+                    <!-- FOTO TAMBAHAN (MULTI-UPLOAD) -->
+                    <div class="admin-product-form-group full-width">
+                        <label>Foto Tambahan <small>(opsional, bisa pilih lebih dari 1 — mis. bagian belakang, samping, box)</small></label>
+
+                        <input
+                            type="file"
+                            name="foto_tambahan[]"
+                            id="fotoTambahanInput"
+                            accept="image/jpeg,image/png,image/webp"
+                            multiple
+                        >
+
+                        <div class="admin-upload-preview" id="previewTambahan"></div>
+
+                        <span class="admin-product-form-note">
+                            Tahan Ctrl (Windows) atau Cmd (Mac) untuk memilih beberapa foto sekaligus. Maks. 12 foto tambahan.
                         </span>
                     </div>
 
@@ -269,6 +283,90 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
 
     kategori.addEventListener('change', sinkronkanGaransi);
     sinkronkanGaransi();
+
+    // Pratinjau foto utama & foto tambahan
+    function bindPreview(inputId, containerId) {
+        const input = document.getElementById(inputId);
+        const container = document.getElementById(containerId);
+        if (!input || !container) return;
+        input.addEventListener('change', () => {
+            container.innerHTML = '';
+            Array.from(input.files || []).forEach((file) => {
+                if (!file.type.startsWith('image/')) return;
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(file);
+                img.alt = file.name;
+                img.className = 'admin-preview-thumb';
+                container.appendChild(img);
+            });
+        });
+    }
+    bindPreview('fotoUtamaInput', 'previewUtama');
+    bindPreview('fotoTambahanInput', 'previewTambahan');
+
+    // Tambah opsi RAM ENUM secara dinamis
+    const toggleBtn = document.getElementById('toggleAddRamBtn');
+    const adderBox = document.getElementById('ramAdderBox');
+    const newInput = document.getElementById('newRamInput');
+    const saveBtn = document.getElementById('saveNewRamBtn');
+    const ramSelect = document.getElementById('ramSelect');
+    const msg = document.getElementById('ramAdderMsg');
+    const adminCsrf = <?= json_encode($adminCsrf ?? '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
+    if (toggleBtn && adderBox && saveBtn && newInput && ramSelect) {
+        toggleBtn.addEventListener('click', () => {
+            adderBox.hidden = !adderBox.hidden;
+            if (!adderBox.hidden) newInput.focus();
+        });
+
+        async function submitNewRam() {
+            const val = newInput.value.trim();
+            if (!val) {
+                msg.textContent = 'Masukkan ukuran RAM terlebih dahulu (mis. 32GB).';
+                msg.className = 'admin-ram-msg is-err';
+                return;
+            }
+            saveBtn.disabled = true;
+            msg.textContent = 'Menyimpan opsi RAM ke database...';
+            msg.className = 'admin-ram-msg';
+            try {
+                const body = new FormData();
+                body.append('ram', val);
+                body.append('csrf', adminCsrf);
+                const res = await fetch('index.php?action=add-ram-option', { method: 'POST', body });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    msg.textContent = data.message || 'Gagal menambahkan RAM.';
+                    msg.className = 'admin-ram-msg is-err';
+                    return;
+                }
+                ramSelect.innerHTML = '';
+                (data.options || []).forEach((opt) => {
+                    const el = document.createElement('option');
+                    el.value = opt;
+                    el.textContent = opt;
+                    if (opt === data.value) el.selected = true;
+                    ramSelect.appendChild(el);
+                });
+                newInput.value = '';
+                msg.textContent = data.message;
+                msg.className = 'admin-ram-msg is-ok';
+            } catch (err) {
+                msg.textContent = 'Terjadi kesalahan koneksi.';
+                msg.className = 'admin-ram-msg is-err';
+            } finally {
+                saveBtn.disabled = false;
+            }
+        }
+
+        saveBtn.addEventListener('click', submitNewRam);
+        newInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                submitNewRam();
+            }
+        });
+    }
 })();
 </script>
 

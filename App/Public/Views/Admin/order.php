@@ -209,6 +209,9 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                             <td data-label="Pembayaran">
                                 <?php $metode = $order['metode_pembayaran'] ?? 'COD'; ?>
                                 <span class="pay-badge pay-<?= strtolower($metode) ?>"><?= htmlspecialchars($metode) ?></span>
+                                <?php if ($metode === 'Transfer' && !empty($order['bank_tujuan'])): ?>
+                                    <small style="display:block;margin-top:4px;color:#334155;font-weight:600;">via <?= htmlspecialchars($order['bank_tujuan']) ?></small>
+                                <?php endif; ?>
                                 <?php if ($metode === 'Transfer'): ?>
                                     <?php if (!empty($order['bukti_pembayaran'])): ?>
                                         <button type="button" class="proof-btn"

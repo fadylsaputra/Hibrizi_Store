@@ -40,6 +40,7 @@ class ViewController {
 
             try {
                 $products = $productModel->filterProducts($search, $filters);
+                $productModel->attachImageCounts($products);
             } catch (Throwable $exception) {
                 $pageLoadError = true;
                 error_log('[HIBRIZI][BERANDA][PRODUCTS] ' . $exception->getMessage());
@@ -113,6 +114,7 @@ class ViewController {
         $filterOptions = $productModel->getCategoryFilterOptions($kategori);
         $search = trim((string) ($_GET['q'] ?? ''));
         $products = $productModel->getFilteredByCategory($kategori, $filters, $search);
+        $productModel->attachImageCounts($products);
 
         // Template dipisah agar perubahan desain iPhone tidak memengaruhi Android.
         if ($kategori === 'iphone') {
@@ -120,6 +122,12 @@ class ViewController {
         } else {
             require APP_ROOT . '/App/Public/Views/android.php';
         }
+    }
+
+    public function contact(): void {
+        $contacts = hibrizi_contacts();
+        $bankGroups = hibrizi_bank_accounts();
+        require APP_ROOT . '/App/Public/Views/contact.php';
     }
 
     public function detailProduk() {
@@ -142,6 +150,8 @@ class ViewController {
                 exit("Produk tidak ditemukan.");
             }
 
+            $galleryImages = $productModel->getProductGallery($product);
+
             // Rekomendasi bukan syarat untuk membuka detail/pemesanan.
             // Gunakan kolom id agar tidak bergantung pada kolom created_at yang
             // mungkin tidak tersedia pada database lama di hosting.
@@ -159,6 +169,7 @@ class ViewController {
                     ':merek' => (string) ($product['merek'] ?? '')
                 ]);
                 $recommendedProducts = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                $productModel->attachImageCounts($recommendedProducts);
             } catch (Throwable $recommendationError) {
                 error_log('[HIBRIZI][DETAIL][RECOMMENDATIONS] ' . $recommendationError->getMessage());
             }
@@ -318,18 +329,24 @@ class ViewController {
             error_log('[HIBRIZI][ORDER][ADDRESS] ' . $exception->getMessage());
         }
 
+        // Rekening pembayaran mengikuti kategori produk (iPhone: BRI & Seabank, Android: terpisah).
+        $bankAccounts = hibrizi_bank_accounts($product['kategori'] ?? 'Android');
+        $defaultBankCode = $bankAccounts[0]['code'] ?? '';
+
         $prefill = [
             'nama' => $_SESSION['user']['name'] ?? '',
             'alamat' => '',
             'no_hp' => '',
-            'metode' => 'COD'
+            'metode' => 'COD',
+            'bank_tujuan' => $defaultBankCode
         ];
         if ($savedAddress) {
             $prefill = [
                 'nama' => UserAddress::fullName($savedAddress),
                 'alamat' => UserAddress::formatFull($savedAddress),
                 'no_hp' => $savedAddress['no_wa'],
-                'metode' => 'COD'
+                'metode' => 'COD',
+                'bank_tujuan' => $defaultBankCode
             ];
         }
 
@@ -337,6 +354,10 @@ class ViewController {
         $old = ($_SESSION['old_order'] ?? []) + $prefill;
         if (!in_array($old['metode'] ?? '', Order::PAYMENT_METHODS, true)) {
             $old['metode'] = 'COD';
+        }
+        $allowedBankCodes = array_column($bankAccounts, 'code');
+        if (!in_array($old['bank_tujuan'] ?? '', $allowedBankCodes, true)) {
+            $old['bank_tujuan'] = $defaultBankCode;
         }
         $usingSavedAddress = $savedAddress !== null && !isset($_SESSION['old_order']);
         unset($_SESSION['order_error'], $_SESSION['old_order']);
@@ -379,12 +400,19 @@ class ViewController {
         $alamat = trim((string) ($_POST['alamat'] ?? ''));
         $noHp = preg_replace('/[\s\-]/', '', (string) ($_POST['no_hp'] ?? ''));
         $metode = (string) ($_POST['metode_pembayaran'] ?? '');
+        $bankAccounts = hibrizi_bank_accounts($product['kategori'] ?? 'Android');
+        $allowedBankCodes = array_column($bankAccounts, 'code');
+        $bankTujuan = trim((string) ($_POST['bank_tujuan'] ?? ''));
+        if ($bankTujuan === '' && count($allowedBankCodes) === 1) {
+            $bankTujuan = $allowedBankCodes[0];
+        }
 
         $_SESSION['old_order'] = [
             'nama' => $nama,
             'alamat' => $alamat,
             'no_hp' => (string) ($_POST['no_hp'] ?? ''),
-            'metode' => in_array($metode, Order::PAYMENT_METHODS, true) ? $metode : 'COD'
+            'metode' => in_array($metode, Order::PAYMENT_METHODS, true) ? $metode : 'COD',
+            'bank_tujuan' => $bankTujuan
         ];
 
         $error = '';
@@ -401,6 +429,8 @@ class ViewController {
             $error = 'Nomor HP tidak valid. Contoh: 081234567890.';
         } elseif (!in_array($metode, Order::PAYMENT_METHODS, true)) {
             $error = 'Pilih metode pembayaran terlebih dahulu.';
+        } elseif ($metode === 'Transfer' && !in_array($bankTujuan, $allowedBankCodes, true)) {
+            $error = 'Pilih bank tujuan transfer yang tersedia untuk kategori produk ini.';
         }
 
         // Transfer wajib melampirkan bukti pembayaran; COD tidak membutuhkannya.
@@ -424,6 +454,7 @@ class ViewController {
                 'no_hp' => $noHp,
                 'harga' => $product['harga'],
                 'metode_pembayaran' => $metode,
+                'bank_tujuan' => $metode === 'Transfer' ? $bankTujuan : null,
                 'bukti_pembayaran' => $proofFile
             ]);
         } catch (Throwable $exception) {
@@ -958,9 +989,100 @@ class ViewController {
         return (string) $value;
     }
 
-    public function createProduct() {
+    private function adminCsrfToken(): string {
+        if (empty($_SESSION['admin_csrf'])) {
+            $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
+        }
+        return $_SESSION['admin_csrf'];
+    }
 
-require_once APP_ROOT . '/App/Public/Views/Admin/create.php';
+    private function verifyAdminCsrf(): bool {
+        $submitted = (string) ($_POST['csrf'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
+        $expected = (string) ($_SESSION['admin_csrf'] ?? '');
+        return $submitted !== '' && $expected !== '' && hash_equals($expected, $submitted);
+    }
+
+    /**
+     * Mengunggah banyak gambar dari input file `name="field[]" multiple`.
+     * @return array{files:string[],error:string}
+     */
+    private function uploadMultipleImages(string $field, string $uploadDir, int $maxFiles = 12): array {
+        if (!isset($_FILES[$field]) || !is_array($_FILES[$field]['name'] ?? null)) {
+            return ['files' => [], 'error' => ''];
+        }
+
+        $allowedTypes = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp'
+        ];
+        $maxBytes = 5 * 1024 * 1024;
+        $names = $_FILES[$field]['name'];
+        $tmps = $_FILES[$field]['tmp_name'];
+        $errors = $_FILES[$field]['error'];
+        $sizes = $_FILES[$field]['size'];
+
+        $uploaded = [];
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        $count = count($names);
+        $validIndex = 0;
+        for ($i = 0; $i < $count; $i++) {
+            $err = (int) ($errors[$i] ?? UPLOAD_ERR_NO_FILE);
+            if ($err === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+            if (++$validIndex > $maxFiles) {
+                foreach ($uploaded as $f) {
+                    $this->removeFile($uploadDir, $f);
+                }
+                return ['files' => [], 'error' => "Maksimal {$maxFiles} foto tambahan per unggahan."];
+            }
+            if ($err !== UPLOAD_ERR_OK || !is_uploaded_file((string) ($tmps[$i] ?? ''))) {
+                foreach ($uploaded as $f) {
+                    $this->removeFile($uploadDir, $f);
+                }
+                return ['files' => [], 'error' => 'Salah satu foto tambahan gagal diunggah.'];
+            }
+            if ((int) ($sizes[$i] ?? 0) > $maxBytes) {
+                foreach ($uploaded as $f) {
+                    $this->removeFile($uploadDir, $f);
+                }
+                return ['files' => [], 'error' => 'Ukuran setiap foto maksimal 5 MB.'];
+            }
+
+            $mime = $finfo->file((string) $tmps[$i]);
+            if (!isset($allowedTypes[$mime])) {
+                foreach ($uploaded as $f) {
+                    $this->removeFile($uploadDir, $f);
+                }
+                return ['files' => [], 'error' => 'Semua foto harus berformat JPG, PNG, atau WEBP.'];
+            }
+
+            $fileName = bin2hex(random_bytes(16)) . '.' . $allowedTypes[$mime];
+            if (!move_uploaded_file((string) $tmps[$i], $uploadDir . $fileName)) {
+                foreach ($uploaded as $f) {
+                    $this->removeFile($uploadDir, $f);
+                }
+                return ['files' => [], 'error' => 'Gagal menyimpan salah satu foto produk.'];
+            }
+            $this->createWebpVariant($uploadDir . $fileName);
+            $uploaded[] = $fileName;
+        }
+
+        return ['files' => $uploaded, 'error' => ''];
+    }
+
+    public function createProduct() {
+        $db = (new Database())->getConnection();
+        $ramOptions = (new Product($db))->getRamOptions();
+        $adminCsrf = $this->adminCsrfToken();
+
+        require_once APP_ROOT . '/App/Public/Views/Admin/create.php';
     }
 
     public function products() {
@@ -973,6 +1095,10 @@ require_once APP_ROOT . '/App/Public/Views/Admin/create.php';
         // Pencarian di navbar dipakai untuk mengecek stok produk.
         $searchQuery = trim((string) ($_GET['q'] ?? ''));
         $products = $productModel->searchAdminProducts($searchQuery);
+        $productModel->attachImageCounts($products);
+        $ramOptions = $productModel->getRamOptions();
+        $ramUsage = $productModel->getRamUsageCounts();
+        $adminCsrf = $this->adminCsrfToken();
 
         require_once APP_ROOT . '/App/Public/Views/Admin/products.php';
     }
@@ -986,7 +1112,7 @@ require_once APP_ROOT . '/App/Public/Views/Admin/create.php';
         // 2. Membuat objek Product
         $productModel = new Product($db);
 
-        // Validasi kategori dan garansi di sisi server.
+        // Validasi kategori, garansi, dan RAM (dinamis dari ENUM database).
         $kategoriInput = $_POST['kategori'] ?? '';
         $garansiInput = $_POST['garansi'] ?? '';
         $garansiValid = ['iBox', 'Inter', 'Ex Inter', 'Distributor', 'Tidak Ada'];
@@ -996,16 +1122,21 @@ require_once APP_ROOT . '/App/Public/Views/Admin/create.php';
         if ($kategoriInput === 'iPhone' && !in_array($garansiInput, $garansiValid, true)) {
             http_response_code(400); exit('Garansi wajib dipilih untuk produk iPhone.');
         }
+        $ramOptions = $productModel->getRamOptions();
+        $ramInput = trim((string) ($_POST['ram'] ?? ''));
+        if (!in_array($ramInput, $ramOptions, true)) {
+            http_response_code(400); exit('Pilihan RAM tidak valid.');
+        }
 
-        // 3. Memeriksa apakah foto berhasil dikirim
+        // 3. Memeriksa apakah foto utama berhasil dikirim
         if (
             !isset($_FILES['foto']) ||
             $_FILES['foto']['error'] !== UPLOAD_ERR_OK
         ) {
-            die("Foto gagal diunggah.");
+            die("Foto utama gagal diunggah.");
         }
 
-        // 4. Memeriksa jenis file gambar
+        // 4. Memeriksa jenis file gambar utama
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mime = $finfo->file($_FILES['foto']['tmp_name']);
 
@@ -1019,10 +1150,8 @@ require_once APP_ROOT . '/App/Public/Views/Admin/create.php';
             die("Format foto harus JPG, PNG, atau WEBP.");
         }
 
-        // 5. Membuat nama file unik
+        // 5. Membuat nama file unik & memindahkan foto utama ke folder Uploads
         $foto = bin2hex(random_bytes(16)) . '.' . $allowedTypes[$mime];
-
-        // 6. Memindahkan foto ke folder Uploads
         $uploadDir = APP_ROOT . '/App/Public/Uploads/';
 
         if (!is_dir($uploadDir)) {
@@ -1037,6 +1166,14 @@ require_once APP_ROOT . '/App/Public/Views/Admin/create.php';
         }
         $this->createWebpVariant($uploadDir . $foto);
 
+        // 6. Upload foto tambahan (depan, belakang, samping, dll.) jika ada
+        $extraUpload = $this->uploadMultipleImages('foto_tambahan', $uploadDir);
+        if ($extraUpload['error'] !== '') {
+            $this->removeFile($uploadDir, $foto);
+            http_response_code(400);
+            exit($extraUpload['error']);
+        }
+
         // 7. Mengumpulkan data dari form
         $data = [
             'nama_produk' => $_POST['nama_produk'],
@@ -1046,23 +1183,33 @@ require_once APP_ROOT . '/App/Public/Views/Admin/create.php';
             'stok' => $_POST['stok'],
             'kondisi' => $_POST['kondisi'],
             'warna' => $_POST['warna'],
-            'ram' => $_POST['ram'],
+            'ram' => $ramInput,
             'memori_internal' => $_POST['memori_internal'],
             'deskripsi' => $_POST['deskripsi'],
             'foto' => $foto,
-            'kategori' => $_POST['kategori'] ?? '',
+            'kategori' => $kategoriInput,
             // Kolom garansi pada skema database NOT NULL; Android disimpan sebagai 'Tidak Ada'.
-            'garansi' => (($_POST['kategori'] ?? '') === 'iPhone') ? ($_POST['garansi'] ?? '') : 'Tidak Ada'
+            'garansi' => $kategoriInput === 'iPhone' ? $garansiInput : 'Tidak Ada'
         ];
 
         // 8. Menyimpan produk ke database
-        $result = $productModel->createProduct($data);
+        $productId = $productModel->createProduct($data);
 
-        if ($result) {
+        if ($productId > 0) {
+            // Simpan foto utama (urutan 0) dan semua foto tambahan ke galeri
+            $productModel->addProductImage($productId, $foto, 0);
+            foreach ($extraUpload['files'] as $index => $extraFoto) {
+                $productModel->addProductImage($productId, $extraFoto, $index + 1);
+            }
+
             header('Location: index.php?action=products-admin');
             exit;
         }
 
+        $this->removeFile($uploadDir, $foto);
+        foreach ($extraUpload['files'] as $extraFoto) {
+            $this->removeFile($uploadDir, $extraFoto);
+        }
         die("Produk gagal disimpan.");
     }
 
@@ -1092,6 +1239,10 @@ public function editProduct() {
             exit("Produk tidak ditemukan.");
         }
 
+        $productImages = $productModel->getProductImages((int) $id);
+        $ramOptions = $productModel->getRamOptions();
+        $adminCsrf = $this->adminCsrfToken();
+
         // 6. Menampilkan halaman edit
         require_once APP_ROOT . '/App/Public/Views/Admin/edit.php';
     }
@@ -1113,7 +1264,7 @@ public function editProduct() {
         // 3. Membuat objek Product
         $productModel = new Product($db);
 
-        // Validasi kategori dan garansi di sisi server.
+        // Validasi kategori, garansi, dan RAM di sisi server.
         $kategoriInput = $_POST['kategori'] ?? '';
         $garansiInput = $_POST['garansi'] ?? '';
         $garansiValid = ['iBox', 'Inter', 'Ex Inter', 'Distributor', 'Tidak Ada'];
@@ -1122,6 +1273,11 @@ public function editProduct() {
         }
         if ($kategoriInput === 'iPhone' && !in_array($garansiInput, $garansiValid, true)) {
             http_response_code(400); exit('Garansi wajib dipilih untuk produk iPhone.');
+        }
+        $ramOptions = $productModel->getRamOptions();
+        $ramInput = trim((string) ($_POST['ram'] ?? ''));
+        if (!in_array($ramInput, $ramOptions, true)) {
+            http_response_code(400); exit('Pilihan RAM tidak valid.');
         }
 
         // 4. Mengambil data produk lama
@@ -1132,10 +1288,24 @@ public function editProduct() {
             exit("Produk tidak ditemukan.");
         }
 
-        // 5. Menentukan foto yang digunakan
+        $uploadDir = APP_ROOT . '/App/Public/Uploads/';
         $foto = $product['foto'];
+        $replacedPrimary = false;
 
-        // 6. Memeriksa apakah admin mengunggah foto baru
+        // 5. Pastikan foto lama sudah tercatat di galeri jika admin menambah foto baru
+        $existingImages = $productModel->getProductImages((int) $id);
+        $hasPrimaryInGallery = false;
+        foreach ($existingImages as $imgRow) {
+            if (basename((string) $imgRow['foto']) === basename((string) $product['foto'])) {
+                $hasPrimaryInGallery = true;
+                break;
+            }
+        }
+        if (!$hasPrimaryInGallery && !empty($product['foto'])) {
+            $productModel->addProductImage((int) $id, (string) $product['foto'], 0);
+        }
+
+        // 6. Memeriksa apakah admin mengganti foto utama
         if (isset($_FILES['foto']) && $_FILES['foto']['error'] !== UPLOAD_ERR_NO_FILE) {
 
             if ($_FILES['foto']['error'] !== UPLOAD_ERR_OK) {
@@ -1157,8 +1327,6 @@ public function editProduct() {
 
             $newFoto = bin2hex(random_bytes(16)) . '.' . $allowedTypes[$mime];
 
-            $uploadDir = APP_ROOT . '/App/Public/Uploads/';
-
             if (!move_uploaded_file(
                 $_FILES['foto']['tmp_name'],
                 $uploadDir . $newFoto
@@ -1168,6 +1336,17 @@ public function editProduct() {
             $this->createWebpVariant($uploadDir . $newFoto);
 
             $foto = $newFoto;
+            $replacedPrimary = true;
+        }
+
+        // 6b. Foto tambahan (opsional, bisa lebih dari 1)
+        $extraUpload = $this->uploadMultipleImages('foto_tambahan', $uploadDir);
+        if ($extraUpload['error'] !== '') {
+            if ($replacedPrimary) {
+                $this->removeFile($uploadDir, $foto);
+            }
+            http_response_code(400);
+            exit($extraUpload['error']);
         }
 
         // 7. Mengumpulkan data dari form
@@ -1179,24 +1358,154 @@ public function editProduct() {
             'stok' => $_POST['stok'],
             'kondisi' => $_POST['kondisi'],
             'warna' => $_POST['warna'],
-            'ram' => $_POST['ram'],
+            'ram' => $ramInput,
             'memori_internal' => $_POST['memori_internal'],
             'deskripsi' => $_POST['deskripsi'],
             'foto' => $foto,
-            'kategori' => $_POST['kategori'] ?? '',
+            'kategori' => $kategoriInput,
             // Kolom garansi pada skema database NOT NULL; Android disimpan sebagai 'Tidak Ada'.
-            'garansi' => (($_POST['kategori'] ?? '') === 'iPhone') ? ($_POST['garansi'] ?? '') : 'Tidak Ada'
+            'garansi' => $kategoriInput === 'iPhone' ? $garansiInput : 'Tidak Ada'
         ];
 
         // 8. Memperbarui database
         $result = $productModel->updateProduct($id, $data);
 
         if ($result) {
+            if ($replacedPrimary) {
+                $productModel->addProductImage((int) $id, $foto, 0);
+                $productModel->setPrimaryProductPhoto((int) $id, $foto);
+            }
+            foreach ($extraUpload['files'] as $extraFoto) {
+                $productModel->addProductImage((int) $id, $extraFoto);
+            }
+
             header('Location: index.php?action=products-admin');
             exit;
         }
 
+        if ($replacedPrimary) {
+            $this->removeFile($uploadDir, $foto);
+        }
+        foreach ($extraUpload['files'] as $extraFoto) {
+            $this->removeFile($uploadDir, $extraFoto);
+        }
         exit("Produk gagal diperbarui.");
+    }
+
+    public function deleteProductImage(): void {
+        if (!$this->verifyAdminCsrf()) {
+            http_response_code(403);
+            exit('Permintaan tidak valid. Muat ulang halaman.');
+        }
+
+        $productId = (int) ($_POST['product_id'] ?? 0);
+        $imageId = (int) ($_POST['image_id'] ?? 0);
+        if ($productId <= 0 || $imageId <= 0) {
+            http_response_code(400);
+            exit('Parameter foto tidak valid.');
+        }
+
+        $db = (new Database())->getConnection();
+        $productModel = new Product($db);
+        $product = $productModel->getProductById($productId);
+        $image = $productModel->getProductImageById($imageId, $productId);
+
+        if (!$product || !$image) {
+            http_response_code(404);
+            exit('Foto produk tidak ditemukan.');
+        }
+
+        $allImages = $productModel->getProductImages($productId);
+        if (count($allImages) <= 1) {
+            header('Location: index.php?action=edit-product&id=' . $productId . '&img_err=last');
+            exit;
+        }
+
+        $wasPrimary = basename((string) $product['foto']) === basename((string) $image['foto']);
+        if ($productModel->deleteProductImage($imageId, $productId)) {
+            $this->removeFile(APP_ROOT . '/App/Public/Uploads/', $image['foto']);
+            if ($wasPrimary) {
+                $remaining = $productModel->getProductImages($productId);
+                if (!empty($remaining[0]['foto'])) {
+                    $productModel->setPrimaryProductPhoto($productId, (string) $remaining[0]['foto']);
+                }
+            }
+        }
+
+        header('Location: index.php?action=edit-product&id=' . $productId . '&img_ok=deleted');
+        exit;
+    }
+
+    public function setPrimaryProductImage(): void {
+        if (!$this->verifyAdminCsrf()) {
+            http_response_code(403);
+            exit('Permintaan tidak valid. Muat ulang halaman.');
+        }
+
+        $productId = (int) ($_POST['product_id'] ?? 0);
+        $imageId = (int) ($_POST['image_id'] ?? 0);
+        if ($productId <= 0 || $imageId <= 0) {
+            http_response_code(400);
+            exit('Parameter foto tidak valid.');
+        }
+
+        $db = (new Database())->getConnection();
+        $productModel = new Product($db);
+        $image = $productModel->getProductImageById($imageId, $productId);
+
+        if (!$image) {
+            http_response_code(404);
+            exit('Foto produk tidak ditemukan.');
+        }
+
+        $productModel->setPrimaryProductPhoto($productId, (string) $image['foto']);
+        header('Location: index.php?action=edit-product&id=' . $productId . '&img_ok=primary');
+        exit;
+    }
+
+    // ===== Manajemen opsi RAM ENUM dinamis (JSON, khusus admin) =====
+
+    public function ramOptionsJson(): void {
+        header('Content-Type: application/json; charset=utf-8');
+        $db = (new Database())->getConnection();
+        $productModel = new Product($db);
+        echo json_encode([
+            'success' => true,
+            'options' => $productModel->getRamOptions(),
+            'usage' => $productModel->getRamUsageCounts()
+        ]);
+    }
+
+    public function addRamOption(): void {
+        header('Content-Type: application/json; charset=utf-8');
+        if (!$this->verifyAdminCsrf()) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'message' => 'Permintaan tidak valid. Muat ulang halaman.']);
+            return;
+        }
+
+        $db = (new Database())->getConnection();
+        $productModel = new Product($db);
+        $result = $productModel->addRamOption((string) ($_POST['ram'] ?? ''));
+        $result['usage'] = $productModel->getRamUsageCounts();
+        http_response_code($result['success'] ? 200 : 400);
+        echo json_encode($result);
+    }
+
+    public function deleteRamOption(): void {
+        header('Content-Type: application/json; charset=utf-8');
+        if (!$this->verifyAdminCsrf()) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'message' => 'Permintaan tidak valid. Muat ulang halaman.']);
+            return;
+        }
+
+        $db = (new Database())->getConnection();
+        $productModel = new Product($db);
+        $result = $productModel->deleteRamOption((string) ($_POST['ram'] ?? ''));
+        $result['usage'] = $productModel->getRamUsageCounts();
+        http_response_code($result['success'] ? 200 : 400);
+        echo json_encode($result);
     }
 
     public function deleteProduct() {
@@ -1224,12 +1533,17 @@ public function editProduct() {
             exit("Produk tidak ditemukan.");
         }
 
+        $galleryFiles = $productModel->getProductGallery($product);
+
         // 5. Menghapus produk dari database
         $result = $productModel->deleteProduct($id);
 
         if ($result) {
-            // Hapus juga file foto dari folder Uploads
-            $this->removeFile(APP_ROOT . '/App/Public/Uploads/', $product['foto']);
+            // Hapus juga seluruh file foto galeri dari folder Uploads
+            $uploadDir = APP_ROOT . '/App/Public/Uploads/';
+            foreach ($galleryFiles as $file) {
+                $this->removeFile($uploadDir, $file);
+            }
             header('Location: index.php?action=products-admin');
             exit;
         }

@@ -474,8 +474,79 @@
     background: #eef3fb;
     color: #2458b8;
 }
+.ord-bank-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.ord-bank-sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: #64748b;
+}
+.ord-cat-badge {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.ord-cat-badge.cat-iphone {
+    background: #172033;
+    color: #fff;
+}
+.ord-cat-badge.cat-android {
+    background: #dcfce7;
+    color: #15803d;
+}
+.ord-bank-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.ord-bank-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid #d5e0f2;
+    border-radius: 10px;
+    background: #fff;
+    margin: 0 !important;
+    font-weight: 400 !important;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.ord-bank-item.selectable {
+    cursor: pointer;
+}
+.ord-bank-item.selectable:hover {
+    border-color: #2458b8;
+}
+.ord-bank-item.selectable:has(input:checked) {
+    border-color: #2458b8;
+    background: #f4f8ff;
+    box-shadow: 0 0 0 3px rgba(36, 88, 184, .12);
+}
+.ord-bank-radio {
+    width: auto !important;
+    margin-top: 5px;
+    accent-color: #2458b8;
+    flex-shrink: 0;
+}
+.ord-bank-item-body {
+    flex: 1;
+    min-width: 0;
+}
 @media (max-width: 520px) {
     .ord-pay-options {
         grid-template-columns: 1fr;
+    }
+    .ord-bank-number {
+        font-size: 18px;
     }
 }

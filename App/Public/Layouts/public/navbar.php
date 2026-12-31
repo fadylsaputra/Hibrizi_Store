@@ -56,11 +56,12 @@ window.HIBRIZI_KERANJANG = <?= json_encode([
         <a href="index.php?action=beranda"<?= in_array($currentAction, ['index','beranda'], true) ? ' class="active" aria-current="page"' : '' ?>>Beranda</a>
         <a href="index.php?action=iphone"<?= $currentAction === 'iphone' ? ' class="active" aria-current="page"' : '' ?>>iPhone</a>
         <a href="index.php?action=android"<?= $currentAction === 'android' ? ' class="active" aria-current="page"' : '' ?>>Android</a>
+        <a href="index.php?action=contact"<?= in_array($currentAction, ['contact', 'kontak'], true) ? ' class="active" aria-current="page"' : '' ?>>Kontak</a>
         <a href="index.php?action=keranjang"<?= $currentAction === 'keranjang' ? ' class="active" aria-current="page"' : '' ?>><i class="bi bi-cart3" aria-hidden="true"></i> Keranjang <span class="nav-count" data-count="keranjang"><?= count($keranjangIds) ?></span></a>
     </div>
 
     <!-- PENCARIAN: SEMBUNYI DI DETAIL PRODUK & HALAMAN ADMIN (kecuali Kelola Produk) -->
-    <?php if ($isAdminStockSearch || (!$isAdminPage && !in_array($currentAction, ['detail-produk', 'buat-pesanan', 'keranjang']))): ?>
+    <?php if ($isAdminStockSearch || (!$isAdminPage && !in_array($currentAction, ['detail-produk', 'buat-pesanan', 'keranjang', 'contact', 'kontak']))): ?>
 
         <form action="index.php" method="GET" class="nav-search">
 

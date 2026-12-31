@@ -28,7 +28,7 @@
         <?php endif; ?>
     </section>
 
-    <?php require_once APP_ROOT . '/App/Public/Layouts/public/footer.php'; ?>
+    <?php $waKategori = 'Android'; require_once APP_ROOT . '/App/Public/Layouts/public/footer.php'; ?>
 
 </body>
 </html>

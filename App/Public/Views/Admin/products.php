@@ -84,12 +84,17 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                     <?php endif; ?>
                 </div>
 
-                <a
-                    href="index.php?action=create-product"
-                    class="admin-add-button"
-                >
-                    + Tambah Produk
-                </a>
+                <div class="admin-products-header-actions">
+                    <button type="button" class="admin-secondary-button" id="openRamModalBtn">
+                        <i class="bi bi-cpu" aria-hidden="true"></i> Kelola Opsi RAM
+                    </button>
+                    <a
+                        href="index.php?action=create-product"
+                        class="admin-add-button"
+                    >
+                        + Tambah Produk
+                    </a>
+                </div>
 
             </div>
 
@@ -127,11 +132,16 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                                         <td data-label="No" class="cell-no"><?= $no++ ?></td>
 
                                         <td data-label="Foto" class="cell-photo">
-                                            <img
-                                                class="admin-product-photo"
-                                                src="/App/Public/Uploads/<?= htmlspecialchars($product['foto']) ?>"
-                                                alt="Foto produk"
-                                            >
+                                            <div class="admin-photo-wrap">
+                                                <img
+                                                    class="admin-product-photo"
+                                                    src="/App/Public/Uploads/<?= htmlspecialchars($product['foto']) ?>"
+                                                    alt="Foto produk"
+                                                >
+                                                <?php if ((int) ($product['image_count'] ?? 1) > 1): ?>
+                                                    <span class="admin-photo-count" title="<?= (int) $product['image_count'] ?> foto"><?= (int) $product['image_count'] ?></span>
+                                                <?php endif; ?>
+                                            </div>
                                         </td>
 
                                         <td data-label="Kategori">
@@ -217,5 +227,134 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
     </main>
 
 </div>
+
+<!-- MODAL KELOLA OPSI RAM (ENUM) -->
+<div class="admin-modal" id="ramModal" hidden>
+    <div class="admin-modal-box" role="dialog" aria-modal="true" aria-labelledby="ramModalTitle">
+        <div class="admin-modal-head">
+            <div>
+                <h3 id="ramModalTitle">Kelola Opsi RAM (ENUM)</h3>
+                <p>Tambah atau hapus pilihan RAM pada kolom <code>products.ram</code> tanpa mengubah tipe ENUM.</p>
+            </div>
+            <button type="button" class="admin-modal-close" id="closeRamModalBtn" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="admin-ram-modal-add">
+            <input type="text" id="modalNewRamInput" placeholder="Contoh: 32GB, 10GB, 512MB, 1TB" maxlength="10">
+            <button type="button" class="admin-btn-primary" id="modalAddRamBtn">+ Tambah</button>
+        </div>
+        <small class="admin-ram-msg" id="modalRamMsg" aria-live="polite"></small>
+
+        <div class="admin-ram-chip-list" id="ramChipList"></div>
+    </div>
+</div>
+
+<script>
+(() => {
+    const modal = document.getElementById('ramModal');
+    const openBtn = document.getElementById('openRamModalBtn');
+    const closeBtn = document.getElementById('closeRamModalBtn');
+    const addBtn = document.getElementById('modalAddRamBtn');
+    const input = document.getElementById('modalNewRamInput');
+    const msg = document.getElementById('modalRamMsg');
+    const list = document.getElementById('ramChipList');
+    const csrf = <?= json_encode($adminCsrf ?? '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
+    let options = <?= json_encode(array_values($ramOptions ?? []), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+    let usage = <?= json_encode($ramUsage ?? new stdClass(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
+    function renderList() {
+        list.innerHTML = '';
+        options.forEach((opt) => {
+            const count = Number(usage[opt] || 0);
+            const chip = document.createElement('div');
+            chip.className = 'admin-ram-chip';
+            const label = document.createElement('span');
+            label.textContent = opt;
+            chip.appendChild(label);
+
+            const meta = document.createElement('small');
+            meta.textContent = count > 0 ? `${count} produk` : 'kosong';
+            chip.appendChild(meta);
+
+            if (count === 0 && options.length > 1) {
+                const del = document.createElement('button');
+                del.type = 'button';
+                del.className = 'admin-ram-chip-del';
+                del.title = `Hapus opsi ${opt}`;
+                del.textContent = '×';
+                del.addEventListener('click', () => removeRam(opt));
+                chip.appendChild(del);
+            }
+            list.appendChild(chip);
+        });
+    }
+
+    async function addRam() {
+        const val = input.value.trim();
+        if (!val) {
+            msg.textContent = 'Masukkan ukuran RAM terlebih dahulu.';
+            msg.className = 'admin-ram-msg is-err';
+            return;
+        }
+        addBtn.disabled = true;
+        msg.textContent = 'Memperbarui ENUM RAM...';
+        msg.className = 'admin-ram-msg';
+        try {
+            const body = new FormData();
+            body.append('ram', val);
+            body.append('csrf', csrf);
+            const res = await fetch('index.php?action=add-ram-option', { method: 'POST', body });
+            const data = await res.json();
+            msg.textContent = data.message || '';
+            msg.className = 'admin-ram-msg ' + (data.success ? 'is-ok' : 'is-err');
+            if (data.options) options = data.options;
+            if (data.usage) usage = data.usage;
+            if (data.success) input.value = '';
+            renderList();
+        } catch (err) {
+            msg.textContent = 'Terjadi kesalahan koneksi.';
+            msg.className = 'admin-ram-msg is-err';
+        } finally {
+            addBtn.disabled = false;
+        }
+    }
+
+    async function removeRam(opt) {
+        if (!confirm(`Hapus opsi RAM "${opt}" dari daftar ENUM?`)) return;
+        msg.textContent = 'Menghapus opsi RAM...';
+        msg.className = 'admin-ram-msg';
+        try {
+            const body = new FormData();
+            body.append('ram', opt);
+            body.append('csrf', csrf);
+            const res = await fetch('index.php?action=delete-ram-option', { method: 'POST', body });
+            const data = await res.json();
+            msg.textContent = data.message || '';
+            msg.className = 'admin-ram-msg ' + (data.success ? 'is-ok' : 'is-err');
+            if (data.options) options = data.options;
+            if (data.usage) usage = data.usage;
+            renderList();
+        } catch (err) {
+            msg.textContent = 'Terjadi kesalahan koneksi.';
+            msg.className = 'admin-ram-msg is-err';
+        }
+    }
+
+    openBtn.addEventListener('click', () => {
+        renderList();
+        msg.textContent = '';
+        modal.hidden = false;
+        input.focus();
+    });
+    closeBtn.addEventListener('click', () => { modal.hidden = true; });
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) modal.hidden = true; });
+    addBtn.addEventListener('click', addRam);
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); addRam(); }
+    });
+})();
+</script>
 
 <?php require APP_ROOT . '/App/Public/Layouts/admin/foot.php'; ?>

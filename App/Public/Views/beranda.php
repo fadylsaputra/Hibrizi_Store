@@ -5,10 +5,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Katalog HP - Hibrizi Store</title>
+    <title>Hibrizi Store</title>
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/App/Public/CSS/beranda.css?v=2">
+    <link rel="stylesheet" href="/App/Public/CSS/beranda.css?v=3">
 </head>
 
 <body>
@@ -26,18 +26,41 @@
 
 
     
-<!-- BANNER SLIDER -->
+<!-- BANNER SLIDER SEAMLESS -->
 <?php if (!empty($banners)): ?>
 
-    <div class="banner-slider">
+    <div class="banner-slider banner-seamless">
 
         <div class="banner-track" id="bannerTrack">
 
             <?php foreach ($banners as $bannerIndex => $banner): ?>
-
-                <div class="banner-slide">
+                <?php
+                    $bannerFile = basename((string) ($banner['gambar'] ?? ''));
+                    $bannerWebp = pathinfo($bannerFile, PATHINFO_FILENAME) . '.webp';
+                    $bannerWebpExists = $bannerWebp !== '.webp'
+                        && is_file(APP_ROOT . '/App/Public/Uploads/Banner/' . $bannerWebp);
+                ?>
+                <div class="banner-slide<?= $bannerIndex === 0 ? ' is-active' : '' ?>">
 
                     <div class="banner-card">
+
+                        <div class="banner-bg" aria-hidden="true">
+                            <picture>
+                                <?php if ($bannerWebpExists): ?>
+                                    <source type="image/webp" srcset="/App/Public/Uploads/Banner/<?= htmlspecialchars($bannerWebp, ENT_QUOTES, 'UTF-8') ?>">
+                                <?php endif; ?>
+                                <img
+                                    src="/App/Public/Uploads/Banner/<?= htmlspecialchars($bannerFile, ENT_QUOTES, 'UTF-8') ?>"
+                                    alt=""
+                                    width="1200" height="590"
+                                    loading="<?= (int) ($bannerIndex ?? 0) === 0 ? 'eager' : 'lazy' ?>"
+                                    decoding="async"
+                                    fetchpriority="<?= (int) ($bannerIndex ?? 0) === 0 ? 'high' : 'low' ?>"
+                                >
+                            </picture>
+                        </div>
+
+                        <div class="banner-overlay" aria-hidden="true"></div>
 
                         <div class="banner-content">
 
@@ -49,9 +72,11 @@
                                 <?= htmlspecialchars($banner['judul']) ?>
                             </h2>
 
-                            <p>
-                                <?= htmlspecialchars($banner['deskripsi'] ?? '') ?>
-                            </p>
+                            <?php if (!empty($banner['deskripsi'])): ?>
+                                <p>
+                                    <?= htmlspecialchars($banner['deskripsi']) ?>
+                                </p>
+                            <?php endif; ?>
 
                             <?php if (!empty($banner['link'])): ?>
                                 <a href="<?= htmlspecialchars($banner['link']) ?>"
@@ -60,28 +85,6 @@
                                 </a>
                             <?php endif; ?>
 
-                        </div>
-
-                        <div class="banner-image">
-                            <?php
-                                $bannerFile = basename((string) ($banner['gambar'] ?? ''));
-                                $bannerWebp = pathinfo($bannerFile, PATHINFO_FILENAME) . '.webp';
-                                $bannerWebpExists = $bannerWebp !== '.webp'
-                                    && is_file(APP_ROOT . '/App/Public/Uploads/Banner/' . $bannerWebp);
-                            ?>
-                            <picture>
-                                <?php if ($bannerWebpExists): ?>
-                                    <source type="image/webp" srcset="/App/Public/Uploads/Banner/<?= htmlspecialchars($bannerWebp, ENT_QUOTES, 'UTF-8') ?>">
-                                <?php endif; ?>
-                                <img
-                                    src="/App/Public/Uploads/Banner/<?= htmlspecialchars($bannerFile, ENT_QUOTES, 'UTF-8') ?>"
-                                    alt="<?= htmlspecialchars($banner['judul'] ?? 'Banner Hibrizi Store', ENT_QUOTES, 'UTF-8') ?>"
-                                    width="1200" height="590"
-                                    loading="<?= (int) ($bannerIndex ?? 0) === 0 ? 'eager' : 'lazy' ?>"
-                                    decoding="async"
-                                    fetchpriority="<?= (int) ($bannerIndex ?? 0) === 0 ? 'high' : 'low' ?>"
-                                >
-                            </picture>
                         </div>
 
                     </div>
@@ -94,10 +97,10 @@
 
         <?php if (count($banners) > 1): ?>
 
-            <button type="button" class="banner-arrow prev"
+            <button type="button" class="banner-arrow prev" aria-label="Banner sebelumnya"
                     onclick="changeBanner(-1)">&#10094;</button>
 
-            <button type="button" class="banner-arrow next"
+            <button type="button" class="banner-arrow next" aria-label="Banner berikutnya"
                     onclick="changeBanner(1)">&#10095;</button>
 
             <div class="banner-dots" id="bannerDots"></div>
@@ -114,10 +117,6 @@
     <div class="catalog-header">
 
         <h1>Temukan Smartphone Pilihanmu</h1>
-
-        <p>
-            Pilihan smartphone berkualitas dengan harga terbaik.
-        </p>
 
     </div>
 
@@ -204,6 +203,10 @@
                 currentBanner = (index + totalSlides) % totalSlides;
 
                 bannerTrack.style.transform = `translateX(-${currentBanner * 100}%)`;
+
+                slides.forEach((slide, slideIndex) => {
+                    slide.classList.toggle('is-active', slideIndex === currentBanner);
+                });
 
                 dots.forEach((dot, dotIndex) => {
                     const isActive = dotIndex === currentBanner;

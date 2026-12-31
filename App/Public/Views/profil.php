@@ -25,7 +25,7 @@ $form += ['nama_depan' => '', 'nama_belakang' => '', 'alamat' => '', 'kota' => '
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profil Saya - Hibrizi Store</title>
+    <title>Profil Saya</title>
     <?php require_once APP_ROOT . '/App/Public/Layouts/public/header.php'; ?>
     <link rel="stylesheet" href="/App/Public/CSS/pages/profile.css?v=1">
 </head>
