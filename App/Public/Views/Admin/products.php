@@ -85,9 +85,6 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                 </div>
 
                 <div class="admin-products-header-actions">
-                    <button type="button" class="admin-secondary-button" id="openRamModalBtn">
-                        <i class="bi bi-cpu" aria-hidden="true"></i> Kelola Opsi RAM
-                    </button>
                     <a
                         href="index.php?action=create-product"
                         class="admin-add-button"
