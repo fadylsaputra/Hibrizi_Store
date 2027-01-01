@@ -8,11 +8,25 @@
 body.admin-page { overflow-x: hidden; }
 body.admin-page img { max-width: 100%; }
 
+/* Kotak cari di atas "Manajemen Produk": hanya tampil di HP */
+.admin-mobile-search { display: none; }
+
 /* ---------- Tablet & HP ---------- */
 @media (max-width: 768px) {
 
-    /* Navbar publik di dalam halaman admin: ringkas, tanpa kotak cari (tidak dipakai di admin) */
-    body.admin-page .nav-search { display: none; }
+    /* Di HP pencarian dipindah dari navbar ke atas judul halaman */
+    body.admin-page .navbar .nav-search { display: none; }
+    body.admin-page .admin-mobile-search { display: flex; gap: 8px; margin-bottom: 16px; }
+    body.admin-page .admin-mobile-search input {
+        flex: 1; min-width: 0; height: 44px; padding: 0 12px; box-sizing: border-box;
+        border: 1px solid #d6e0f0; border-radius: 10px; background: #fff; font-size: 16px;
+    }
+    body.admin-page .admin-mobile-search button {
+        height: 44px; padding: 0 18px; border: 0; border-radius: 10px;
+        background: #2458b8; color: #fff; font-weight: 600;
+    }
+
+    /* Navbar publik di dalam halaman admin: ringkas. Kotak cari hanya dirender di Kelola Produk (diatur navbar.php). */
     body.admin-page .navbar { padding: 10px 14px; gap: 8px; min-height: 0; }
     body.admin-page .navbar .logo img { max-height: 40px; width: auto; }
     body.admin-page .nav-menu {

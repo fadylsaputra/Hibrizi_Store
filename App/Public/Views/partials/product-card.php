@@ -40,7 +40,7 @@ $productImageCount = (int) ($product['image_count'] ?? 1);
     <?php else: ?>
         <p class="product-stock empty">Stok habis</p>
     <?php endif; ?>
-    <p>RAM: <?= htmlspecialchars($product['ram'] ?? '-') ?> | Storage: <?= htmlspecialchars($product['memori_internal'] ?? '-') ?></p>
+    <p><?= htmlspecialchars(product_spec_line($product)) ?></p>
     <p>Kondisi: <?= htmlspecialchars($product['kondisi'] ?? '-') ?></p>
     <div class="product-card-actions">
         <a class="detail-link" href="index.php?action=detail-produk&amp;id=<?= (int) ($product['id'] ?? 0) ?>">Detail Produk</a>

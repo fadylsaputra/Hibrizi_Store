@@ -223,4 +223,6 @@ $toLocal = function ($value) {
 
 </div>
 
+<?php require __DIR__ . '/cropper.php'; ?>
+
 <?php require APP_ROOT . '/App/Public/Layouts/admin/foot.php'; ?>

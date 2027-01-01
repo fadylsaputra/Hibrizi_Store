@@ -8,7 +8,7 @@
     <title>Hibrizi Store</title>
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/App/Public/CSS/beranda.css?v=3">
+    <link rel="stylesheet" href="/App/Public/CSS/beranda.css?v=5">
 </head>
 
 <body>
@@ -138,11 +138,33 @@
 
     <section class="trust-section">
         <div class="trust-heading"><span>KENAPA HIBRIZI STORE?</span><h2>Belanja HP dengan informasi yang jelas</h2><p>Periksa detail produk sebelum menentukan pilihan.</p></div>
-        <div class="trust-grid">
-            <article class="trust-card"><span class="trust-icon">✓</span><h3>Informasi Produk</h3><p>Spesifikasi, kondisi, dan stok ditampilkan berdasarkan data katalog.</p></article>
-            <article class="trust-card"><span class="trust-icon">▣</span><h3>Informasi Garansi</h3><p>Keterangan garansi dapat dilihat pada detail masing-masing produk.</p></article>
-            <article class="trust-card"><span class="trust-icon">↩</span><h3>Pengembalian Produk</h3><p>Konfirmasi ketentuan pengembalian kepada pihak toko sebelum melakukan pemesanan.</p></article>
-        </div>
+       
+<div class="trust-grid">
+    <article class="trust-card">
+        <span class="trust-icon">
+            <i class="bi bi-box-seam"></i>
+        </span>
+        <h3>Informasi Produk</h3>
+        <p>Spesifikasi, kondisi, dan stok ditampilkan berdasarkan data katalog.</p>
+    </article>
+
+    <article class="trust-card">
+        <span class="trust-icon">
+            <i class="bi bi-shield-check"></i>
+        </span>
+        <h3>Informasi Garansi</h3>
+        <p>Keterangan garansi dapat dilihat pada detail masing-masing produk.</p>
+    </article>
+
+    <article class="trust-card">
+        <span class="trust-icon">
+            <i class="bi bi-arrow-return-left"></i>
+        </span>
+        <h3>Pengembalian Produk</h3>
+        <p>Konfirmasi ketentuan pengembalian kepada pihak toko sebelum melakukan pemesanan.</p>
+    </article>
+</div>
+
         <div class="testimonial-placeholder">
             <h3>Testimoni Pelanggan</h3>
             <p>Pengalaman pelanggan yang telah berbelanja di Hibrizi Store.</p>
@@ -174,6 +196,15 @@
             <?php else: ?><p class="testimonial-empty-public">Belum ada testimoni pelanggan yang ditampilkan.</p><?php endif; ?>
         </div>
     </section>
+
+    
+            <!-- <p>
+                Agar pertanyaan Anda lebih cepat ditangani, silakan hubungi admin sesuai kategori produk
+                (<strong>iPhone</strong> atau <strong>Android</strong>).
+            </p> -->
+        </section>
+
+       
 
     <!-- FOOTER -->
     <?php require_once APP_ROOT . '/App/Public/Layouts/public/footer.php'; ?>

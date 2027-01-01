@@ -20,7 +20,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 
 // Route yang hanya boleh diakses admin (juga dipakai navbar untuk menyembunyikan pencarian)
 define('HIBRIZI_ADMIN_ACTIONS', [
-    'dashboard',
+    'dashboard', 'convert-webp',
     'products-admin', 'create-product', 'store-product',
     'edit-product', 'update-product', 'delete-product',
     'delete-product-image', 'set-primary-product-image',
@@ -46,6 +46,10 @@ if (in_array($action, $adminActions, true)) {
 }
 
 switch ($action) {
+
+    case 'convert-webp':
+        $viewController->convertOldImages();
+        break;
 
 // Public routes
 

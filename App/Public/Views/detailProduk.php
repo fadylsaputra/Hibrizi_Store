@@ -103,8 +103,13 @@ $waKategori = $produkKategori;
                 <tr><th>Merek</th><td><?= $e($product['merek']) ?></td></tr>
                 <tr><th>Kondisi</th><td><?= $e($product['kondisi']) ?></td></tr>
                 <tr><th>Warna</th><td><?= $e($product['warna'] ?: '-') ?></td></tr>
-                <tr><th>RAM</th><td><?= $e($product['ram']) ?></td></tr>
+                <?php if (product_ram_label($product) !== ''): ?>
+                    <tr><th>RAM</th><td><?= $e(product_ram_label($product)) ?></td></tr>
+                <?php endif; ?>
                 <tr><th>Memori Internal</th><td><?= $e($product['memori_internal']) ?></td></tr>
+                <?php if ($produkKategori === 'iPhone' && !empty($product['battery_health'])): ?>
+                    <tr><th>Battery Health</th><td><?= (int) $product['battery_health'] ?>%</td></tr>
+                <?php endif; ?>
                 <?php if ($produkKategori === 'iPhone' && !empty($product['garansi'])): ?>
                     <tr><th>Garansi</th><td><?= $e($product['garansi']) ?></td></tr>
                 <?php endif; ?>

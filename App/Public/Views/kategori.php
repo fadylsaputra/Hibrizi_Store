@@ -61,11 +61,7 @@
 
                 <h4>Rp <?= number_format($product['harga'], 0, ',', '.') ?></h4>
 
-                <p>
-                    RAM: <?= htmlspecialchars($product['ram']) ?>
-                    |
-                    Storage: <?= htmlspecialchars($product['memori_internal']) ?>
-                </p>
+                <p><?= htmlspecialchars(product_spec_line($product)) ?></p>
 
                 <p>Kondisi: <?= htmlspecialchars($product['kondisi']) ?></p>
 

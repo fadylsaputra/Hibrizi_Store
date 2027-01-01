@@ -52,13 +52,9 @@ window.HIBRIZI_KERANJANG = <?= json_encode([
     </a>
 </div>
 
-    <div class="nav-menu">
-        <a href="index.php?action=beranda"<?= in_array($currentAction, ['index','beranda'], true) ? ' class="active" aria-current="page"' : '' ?>>Beranda</a>
-        <a href="index.php?action=iphone"<?= $currentAction === 'iphone' ? ' class="active" aria-current="page"' : '' ?>>iPhone</a>
-        <a href="index.php?action=android"<?= $currentAction === 'android' ? ' class="active" aria-current="page"' : '' ?>>Android</a>
-        <a href="index.php?action=contact"<?= in_array($currentAction, ['contact', 'kontak'], true) ? ' class="active" aria-current="page"' : '' ?>>Kontak</a>
-        <a href="index.php?action=keranjang"<?= $currentAction === 'keranjang' ? ' class="active" aria-current="page"' : '' ?>><i class="bi bi-cart3" aria-hidden="true"></i> Keranjang <span class="nav-count" data-count="keranjang"><?= count($keranjangIds) ?></span></a>
-    </div>
+    <button type="button" class="nav-burger" id="navBurger" aria-expanded="false" aria-controls="navDrawer" aria-label="Buka menu">
+        <span></span><span></span><span></span>
+    </button>
 
     <!-- PENCARIAN: SEMBUNYI DI DETAIL PRODUK & HALAMAN ADMIN (kecuali Kelola Produk) -->
     <?php if ($isAdminStockSearch || (!$isAdminPage && !in_array($currentAction, ['detail-produk', 'buat-pesanan', 'keranjang', 'contact', 'kontak']))): ?>
@@ -104,6 +100,16 @@ window.HIBRIZI_KERANJANG = <?= json_encode([
 
     <?php endif; ?>
 
+    <div class="nav-drawer" id="navDrawer">
+
+    <div class="nav-menu">
+        <a href="index.php?action=beranda"<?= in_array($currentAction, ['index','beranda'], true) ? ' class="active" aria-current="page"' : '' ?>>Beranda</a>
+        <a href="index.php?action=iphone"<?= $currentAction === 'iphone' ? ' class="active" aria-current="page"' : '' ?>>iPhone</a>
+        <a href="index.php?action=android"<?= $currentAction === 'android' ? ' class="active" aria-current="page"' : '' ?>>Android</a>
+        <a href="index.php?action=contact"<?= in_array($currentAction, ['contact', 'kontak'], true) ? ' class="active" aria-current="page"' : '' ?>>Kontak</a>
+        <a href="index.php?action=keranjang"<?= $currentAction === 'keranjang' ? ' class="active" aria-current="page"' : '' ?>><i class="bi bi-cart3" aria-hidden="true"></i> <span class="nav-label">Keranjang</span> <span class="nav-count" data-count="keranjang"><?= count($keranjangIds) ?></span></a>
+    </div>
+
     <!-- AKUN -->
     <div class="nav-account">
 
@@ -126,7 +132,29 @@ window.HIBRIZI_KERANJANG = <?= json_encode([
 
     </div>
 
+    </div>
+
 </nav>
+
+<script>
+(() => {
+    const nav = document.querySelector('.navbar');
+    const burger = document.getElementById('navBurger');
+    const setOpen = (open) => {
+        nav.classList.toggle('is-menu-open', open);
+        burger.setAttribute('aria-expanded', String(open));
+        burger.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+    };
+    const isOpen = () => nav.classList.contains('is-menu-open');
+
+    burger.addEventListener('click', () => setOpen(!isOpen()));
+    // Tutup saat mengetuk di luar menu, menekan Escape, atau layar melebar.
+    document.addEventListener('click', (e) => { if (isOpen() && !nav.contains(e.target)) setOpen(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) { setOpen(false); burger.focus(); } });
+    window.matchMedia('(min-width: 901px)').addEventListener('change', () => setOpen(false));
+    window.addEventListener('pageshow', () => setOpen(false));
+})();
+</script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -167,3 +195,4 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 <script src="/App/Public/JS/product-features.js?v=3" defer></script>
+<link rel="stylesheet" href="/App/Public/CSS/pages/navbar-mobile.css?v=1">

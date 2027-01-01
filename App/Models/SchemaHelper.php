@@ -51,5 +51,68 @@ class SchemaHelper {
         } catch (Throwable $exception) {
             error_log('[HIBRIZI][SCHEMA] ' . $exception->getMessage());
         }
+
+        self::ensureProductSpecs($db);
     }
+
+    /** RAM tambahan, battery health, RAM boleh kosong (iPhone), dan merek bertipe ENUM. */
+    private static function ensureProductSpecs(PDO $db): void {
+        try {
+            $stmt = $db->query(
+                "SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE FROM information_schema.COLUMNS
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'products'"
+            );
+            $cols = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_NUM) as [$name, $type, $nullable]) {
+                $cols[$name] = ['type' => $type, 'nullable' => $nullable === 'YES'];
+            }
+
+            if (!isset($cols['ram_tambahan'])) {
+                $db->exec("ALTER TABLE `products` ADD COLUMN `ram_tambahan` VARCHAR(10) NULL DEFAULT NULL AFTER `ram`");
+            }
+            if (!isset($cols['battery_health'])) {
+                $db->exec("ALTER TABLE `products` ADD COLUMN `battery_health` TINYINT UNSIGNED NULL DEFAULT NULL AFTER `memori_internal`");
+            }
+            if (isset($cols['ram']) && !$cols['ram']['nullable']) {
+                $db->exec("ALTER TABLE `products` MODIFY COLUMN `ram` {$cols['ram']['type']} NULL DEFAULT NULL");
+            }
+            if (isset($cols['merek']) && stripos($cols['merek']['type'], 'enum(') !== 0) {
+                // Semua merek yang sudah ada ikut dimasukkan agar tidak ada data hilang.
+                $db->exec("UPDATE products SET merek = TRIM(merek)");
+                $db->exec("UPDATE products SET merek = 'Lainnya' WHERE merek = ''");
+                $list = ['Apple', 'Samsung', 'Xiaomi', 'Oppo', 'Vivo', 'Realme', 'Infinix'];
+                $seen = array_map('strtolower', $list);
+                foreach ($db->query("SELECT merek FROM products")->fetchAll(PDO::FETCH_COLUMN) as $merek) {
+                    if (!in_array(strtolower($merek), $seen, true)) {
+                        $list[] = $merek;
+                        $seen[] = strtolower($merek);
+                    }
+                }
+                $enum = implode(',', array_map([$db, 'quote'], $list));
+                $db->exec("ALTER TABLE `products` MODIFY COLUMN `merek` ENUM($enum) NOT NULL");
+            }
+        } catch (Throwable $exception) {
+            error_log('[HIBRIZI][SCHEMA][SPECS] ' . $exception->getMessage());
+        }
+    }
+}
+
+/** RAM hanya untuk Android: "4GB" atau "4GB + 4GB". */
+function product_ram_label(array $product): string {
+    if (($product['kategori'] ?? '') === 'iPhone' || empty($product['ram'])) {
+        return '';
+    }
+    return $product['ram'] . (empty($product['ram_tambahan']) ? '' : ' + ' . $product['ram_tambahan']);
+}
+
+function product_spec_line(array $product): string {
+    $parts = [];
+    if (product_ram_label($product) !== '') {
+        $parts[] = 'RAM: ' . product_ram_label($product);
+    }
+    $parts[] = 'Storage: ' . ($product['memori_internal'] ?? '-');
+    if (($product['kategori'] ?? '') === 'iPhone' && !empty($product['battery_health'])) {
+        $parts[] = 'BH: ' . (int) $product['battery_health'] . '%';
+    }
+    return implode(' | ', $parts);
 }

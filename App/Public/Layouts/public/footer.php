@@ -43,9 +43,9 @@
                 <a href="index.php?action=contact">Kontak</a>
             </div>
             <div>
-                <h3>Kontak Kategori</h3>
-                <a href="<?= htmlspecialchars(hibrizi_whatsapp_url('Halo Admin iPhone Hibrizi Store, saya ingin bertanya.', 'iPhone'), ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">WhatsApp iPhone</a>
-                <a href="<?= htmlspecialchars(hibrizi_whatsapp_url('Halo Admin Android Hibrizi Store, saya ingin bertanya.', 'Android'), ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">WhatsApp Android</a>
+                <h3>Kontak</h3>
+                <a href="<?= htmlspecialchars(hibrizi_whatsapp_url('Halo Admin iPhone Hibrizi Store, saya ingin bertanya.', 'iPhone'), ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">Admin iPhone</a>
+                <a href="<?= htmlspecialchars(hibrizi_whatsapp_url('Halo Admin Android Hibrizi Store, saya ingin bertanya.', 'Android'), ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">Admin Android</a>
             </div>
         </div>
 

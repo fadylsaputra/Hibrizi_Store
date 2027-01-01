@@ -125,14 +125,7 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                         >
                     </div>
 
-                    <div class="admin-form-group">
-                        <label>Merek</label>
-                        <input
-                            name="merek"
-                            required
-                            value="<?= htmlspecialchars($product['merek']) ?>"
-                        >
-                    </div>
+                    <?php $groupClass = 'admin-form-group'; require __DIR__ . '/partials/brand-field.php'; ?>
 
                     <div class="admin-form-group">
                         <label>Harga</label>
@@ -157,11 +150,12 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                     </div>
 
                     <div class="admin-form-group">
-                        <label>Stok</label>
+                        <label>Stok <small>(isi 0 jika habis)</small></label>
                         <input
                             type="number"
                             name="stok"
-                            min="1"
+                            min="0"
+                            step="1"
                             required
                             value="<?= htmlspecialchars($product['stok']) ?>"
                         >
@@ -189,35 +183,7 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                         >
                     </div>
 
-                    <div class="admin-form-group">
-                        <div class="admin-label-row">
-                            <label for="ramSelect">RAM</label>
-                            <button type="button" class="admin-inline-add-btn" id="toggleAddRamBtn">+ Tambah RAM</button>
-                        </div>
-                        <select name="ram" id="ramSelect" required>
-                            <?php
-                            $ramList = $ramOptions ?? ['2GB','3GB','4GB','6GB','8GB','12GB','16GB','18GB','24GB'];
-                            if (!empty($product['ram']) && !in_array($product['ram'], $ramList, true)) {
-                                $ramList[] = $product['ram'];
-                            }
-                            foreach ($ramList as $v):
-                            ?>
-                                <option
-                                    value="<?= htmlspecialchars($v) ?>"
-                                    <?= $product['ram'] === $v ? 'selected' : '' ?>
-                                >
-                                    <?= htmlspecialchars($v) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                        <div class="admin-ram-adder" id="ramAdderBox" hidden>
-                            <div class="admin-ram-adder-row">
-                                <input type="text" id="newRamInput" placeholder="Contoh: 32GB atau 10GB" maxlength="10">
-                                <button type="button" id="saveNewRamBtn" class="admin-ram-save-btn">Simpan</button>
-                            </div>
-                            <small class="admin-ram-msg" id="ramAdderMsg" aria-live="polite"></small>
-                        </div>
-                    </div>
+                    <?php require __DIR__ . '/partials/spec-fields.php'; ?>
 
                     <div class="admin-form-group">
                         <label>Memori Internal</label>
@@ -410,68 +376,6 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
     bindPreview('fotoUtamaInput', 'previewUtama');
     bindPreview('fotoTambahanInput', 'previewTambahan');
 
-    // Tambah opsi RAM ENUM secara dinamis
-    const toggleBtn = document.getElementById('toggleAddRamBtn');
-    const adderBox = document.getElementById('ramAdderBox');
-    const newInput = document.getElementById('newRamInput');
-    const saveBtn = document.getElementById('saveNewRamBtn');
-    const ramSelect = document.getElementById('ramSelect');
-    const msg = document.getElementById('ramAdderMsg');
-
-    if (toggleBtn && adderBox && saveBtn && newInput && ramSelect) {
-        toggleBtn.addEventListener('click', () => {
-            adderBox.hidden = !adderBox.hidden;
-            if (!adderBox.hidden) newInput.focus();
-        });
-
-        async function submitNewRam() {
-            const val = newInput.value.trim();
-            if (!val) {
-                msg.textContent = 'Masukkan ukuran RAM terlebih dahulu (mis. 32GB).';
-                msg.className = 'admin-ram-msg is-err';
-                return;
-            }
-            saveBtn.disabled = true;
-            msg.textContent = 'Menyimpan opsi RAM ke database...';
-            msg.className = 'admin-ram-msg';
-            try {
-                const body = new FormData();
-                body.append('ram', val);
-                body.append('csrf', adminCsrf);
-                const res = await fetch('index.php?action=add-ram-option', { method: 'POST', body });
-                const data = await res.json();
-                if (!res.ok || !data.success) {
-                    msg.textContent = data.message || 'Gagal menambahkan RAM.';
-                    msg.className = 'admin-ram-msg is-err';
-                    return;
-                }
-                ramSelect.innerHTML = '';
-                (data.options || []).forEach((opt) => {
-                    const el = document.createElement('option');
-                    el.value = opt;
-                    el.textContent = opt;
-                    if (opt === data.value) el.selected = true;
-                    ramSelect.appendChild(el);
-                });
-                newInput.value = '';
-                msg.textContent = data.message;
-                msg.className = 'admin-ram-msg is-ok';
-            } catch (err) {
-                msg.textContent = 'Terjadi kesalahan koneksi.';
-                msg.className = 'admin-ram-msg is-err';
-            } finally {
-                saveBtn.disabled = false;
-            }
-        }
-
-        saveBtn.addEventListener('click', submitNewRam);
-        newInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                submitNewRam();
-            }
-        });
-    }
 })();
 </script>
 

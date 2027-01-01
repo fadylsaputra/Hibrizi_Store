@@ -1,4 +1,5 @@
 <?php
+require_once APP_ROOT . '/App/Models/ImageWebp.php';
 require_once APP_ROOT . '/App/Config/DatabaseConfig.php';
 require_once APP_ROOT . '/App/Models/ProductModel.php';
 require_once APP_ROOT . '/App/Models/BannerModel.php';
@@ -523,9 +524,9 @@ class ViewController {
             @file_put_contents($htaccess, "Require all denied\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
         }
 
-        $fileName = bin2hex(random_bytes(16)) . '.' . $allowedTypes[$mimeType];
+        $fileName = ImageWebp::store($file['tmp_name'], $dir, 2400);
 
-        if (!move_uploaded_file($file['tmp_name'], $dir . $fileName)) {
+        if ($fileName === null) {
             error_log('[HIBRIZI][ORDER][PROOF] Gagal memindahkan file ke ' . $dir);
             return [null, 'Bukti pembayaran gagal disimpan. Hubungi admin toko.'];
         }
@@ -855,58 +856,66 @@ class ViewController {
         require_once APP_ROOT . '/App/Public/Views/Admin/dashboard.php';
     }
 
-    // Buat versi WebP untuk upload baru jika hosting menyediakan GD + WebP.
-    // Gambar asli tetap disimpan agar kompatibel dengan browser lama dan nilai DB lama.
-    private function createWebpVariant(string $sourcePath): void {
+    // Ubah JPG/PNG lama menjadi WebP, perbarui database, lalu hapus file aslinya.
+    public function convertOldImages(): void {
+        $db = (new Database())->getConnection();
+        $uploads = APP_ROOT . '/App/Public/Uploads/';
+        $targets = [
+            [$uploads, [['products', 'foto'], ['product_images', 'foto']]],
+            [$uploads . 'Banner/', [['banners', 'gambar']]],
+            [$uploads . 'Testimoni/', [['testimonials', 'foto']]],
+            [self::paymentProofDir(), [['orders', 'bukti_pembayaran']]],
+        ];
 
-        if (!is_file($sourcePath) || !function_exists('imagecreatefromstring') || !function_exists('imagewebp')) {
-            return;
-        }
+        $run = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && $this->verifyAdminCsrf();
+        $done = $failed = $remaining = 0;
 
-        $extension = strtolower(pathinfo($sourcePath, PATHINFO_EXTENSION));
-        if ($extension === 'webp') {
-            return;
-        }
+        foreach ($targets as [$dir, $columns]) {
+            foreach (glob($dir . '*') ?: [] as $path) {
+                if (!is_file($path) || !preg_match('/\.(jpe?g|png)$/i', $path)) {
+                    continue;
+                }
+                // Maksimal 20 file per klik agar tidak kena batas waktu hosting.
+                if (!$run || $done + $failed >= 20) {
+                    $remaining++;
+                    continue;
+                }
 
-        // Hindari pemakaian memori berlebihan di shared hosting.
-        $fileSize = @filesize($sourcePath);
-        $imageInfo = @getimagesize($sourcePath);
-        if ($fileSize === false || $fileSize > 4 * 1024 * 1024 || !$imageInfo
-            || ((int) $imageInfo[0] * (int) $imageInfo[1]) > 8000000) {
-            error_log('[HIBRIZI][IMAGE] WebP otomatis dilewati untuk file besar: ' . basename($sourcePath));
-            return;
-        }
+                $old = basename($path);
+                $new = pathinfo($old, PATHINFO_FILENAME) . '.webp';
 
-        $binary = @file_get_contents($sourcePath);
-        if ($binary === false) {
-            return;
-        }
+                if (!is_file($dir . $new) && !ImageWebp::convert($path, $dir . $new, 2400)) {
+                    $failed++;
+                    continue;
+                }
 
-        $image = @imagecreatefromstring($binary);
-        if ($image === false) {
-            return;
-        }
-
-        $width = imagesx($image);
-        $height = imagesy($image);
-        $maxDimension = 1800;
-        if (max($width, $height) > $maxDimension && function_exists('imagescale')) {
-            $scale = $maxDimension / max($width, $height);
-            $resized = @imagescale($image, max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale)));
-            if ($resized !== false) {
-                imagedestroy($image);
-                $image = $resized;
+                // Jika update database gagal, exception menghentikan proses sebelum file asli dihapus.
+                foreach ($columns as [$table, $column]) {
+                    $db->prepare("UPDATE `$table` SET `$column` = ? WHERE `$column` = ?")->execute([$new, $old]);
+                }
+                unlink($path);
+                $done++;
             }
         }
 
-        if (function_exists('imagealphablending') && function_exists('imagesavealpha')) {
-            imagealphablending($image, false);
-            imagesavealpha($image, true);
+        // Setelah semua JPG/PNG selesai, samakan nama foto produk lama.
+        if ($run && $remaining === 0) {
+            foreach ($db->query('SELECT id FROM products')->fetchAll(PDO::FETCH_COLUMN) as $productId) {
+                ImageWebp::renameProductPhotos($db, (int) $productId, $uploads);
+            }
+            $renamed = true;
         }
 
-        $webpPath = dirname($sourcePath) . '/' . pathinfo($sourcePath, PATHINFO_FILENAME) . '.webp';
-        @imagewebp($image, $webpPath, 82);
-        imagedestroy($image);
+        $csrf = htmlspecialchars($this->adminCsrfToken(), ENT_QUOTES, 'UTF-8');
+        echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
+        echo '<h2>Konversi gambar lama ke WebP</h2>';
+        echo "<p>Berhasil: $done. Gagal: $failed. Belum diproses: $remaining.</p>";
+        if (!empty($renamed)) {
+            echo '<p>Nama foto produk sudah disesuaikan.</p>';
+        }
+        echo '<form method="post" action="index.php?action=convert-webp">';
+        echo '<input type="hidden" name="csrf" value="' . $csrf . '"><button>Proses</button></form>';
+        echo '<p><a href="index.php?action=dashboard">Kembali ke dashboard</a></p>';
     }
 
     // Menyimpan gambar upload dan mengembalikan nama file (atau exit jika gagal)
@@ -934,17 +943,12 @@ class ViewController {
             exit("Format gambar harus JPG, PNG, atau WEBP.");
         }
 
-        $fileName = bin2hex(random_bytes(16)) . '.' . $allowedTypes[$mimeType];
+        $fileName = ImageWebp::store($tmpName, $uploadDir);
 
-        if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0755, true);
+        if ($fileName === null) {
+            exit("Gagal mengubah gambar ke WebP. Coba gambar lain atau perkecil resolusinya.");
         }
 
-        if (!move_uploaded_file($tmpName, $uploadDir . $fileName)) {
-            exit("Gagal menyimpan gambar.");
-        }
-
-        $this->createWebpVariant($uploadDir . $fileName);
         return $fileName;
     }
 
@@ -1063,14 +1067,13 @@ class ViewController {
                 return ['files' => [], 'error' => 'Semua foto harus berformat JPG, PNG, atau WEBP.'];
             }
 
-            $fileName = bin2hex(random_bytes(16)) . '.' . $allowedTypes[$mime];
-            if (!move_uploaded_file((string) $tmps[$i], $uploadDir . $fileName)) {
+            $fileName = ImageWebp::store((string) $tmps[$i], $uploadDir);
+            if ($fileName === null) {
                 foreach ($uploaded as $f) {
                     $this->removeFile($uploadDir, $f);
                 }
                 return ['files' => [], 'error' => 'Gagal menyimpan salah satu foto produk.'];
             }
-            $this->createWebpVariant($uploadDir . $fileName);
             $uploaded[] = $fileName;
         }
 
@@ -1079,7 +1082,9 @@ class ViewController {
 
     public function createProduct() {
         $db = (new Database())->getConnection();
-        $ramOptions = (new Product($db))->getRamOptions();
+        $productModel = new Product($db);
+        $ramOptions = $productModel->getRamOptions();
+        $brandOptions = $productModel->getBrandOptions();
         $adminCsrf = $this->adminCsrfToken();
 
         require_once APP_ROOT . '/App/Public/Views/Admin/create.php';
@@ -1103,6 +1108,72 @@ class ViewController {
         require_once APP_ROOT . '/App/Public/Views/Admin/products.php';
     }
 
+    // Memeriksa input produk di server; menghentikan request bila tidak valid.
+    private function validateProductSpecs(Product $productModel): array {
+        $fail = static function (string $message): void {
+            http_response_code(400);
+            exit($message);
+        };
+        $post = static fn(string $key): string => is_string($_POST[$key] ?? null) ? trim($_POST[$key]) : '';
+
+        $kategori = $post('kategori');
+        if (!in_array($kategori, ['iPhone', 'Android'], true)) {
+            $fail('Kategori produk tidak valid.');
+        }
+        $iphone = $kategori === 'iPhone';
+
+        $stok = $post('stok');
+        if (!ctype_digit($stok)) {
+            $fail('Stok harus angka 0 atau lebih.');
+        }
+
+        $garansi = 'Tidak Ada';
+        $ram = $ramTambahan = $batteryHealth = null;
+
+        if ($iphone) {
+            $garansi = $post('garansi');
+            if (!in_array($garansi, ['iBox', 'Inter', 'Ex Inter', 'Distributor', 'Tidak Ada'], true)) {
+                $fail('Garansi wajib dipilih untuk produk iPhone.');
+            }
+            $bh = $post('battery_health');
+            if ($bh !== '') {
+                if (!ctype_digit($bh) || (int) $bh < 1 || (int) $bh > 100) {
+                    $fail('Battery Health harus antara 1 sampai 100.');
+                }
+                $batteryHealth = (int) $bh;
+            }
+        } else {
+            $options = $productModel->getRamOptions();
+            $ram = $post('ram');
+            if (!in_array($ram, $options, true)) {
+                $fail('RAM utama wajib dipilih.');
+            }
+            $ramTambahan = $post('ram_tambahan');
+            if ($ramTambahan === '') {
+                $ramTambahan = null;
+            } elseif (!in_array($ramTambahan, $options, true)) {
+                $fail('Pilihan RAM tambahan tidak valid.');
+            }
+        }
+
+        // iPhone selalu Apple; field merek hanya diisi untuk Android.
+        $merek = $iphone ? 'Apple' : $post('merek');
+        if ($merek === '__lain__') {
+            $merek = $post('merek_baru');
+            if (!preg_match('/^[\p{L}\p{N}][\p{L}\p{N} .&+\-]{0,49}$/u', $merek)) {
+                $fail('Nama merek baru wajib diisi (maks. 50 karakter).');
+            }
+        } elseif (!in_array($merek, $productModel->getBrandOptions(), true)) {
+            $fail('Merek wajib dipilih.');
+        }
+
+        return [
+            'kategori' => $kategori, 'garansi' => $garansi, 'stok' => (int) $stok,
+            'ram' => $ram, 'ram_tambahan' => $ramTambahan,
+            'battery_health' => $batteryHealth, 'merek' => $merek,
+        ];
+    }
+
     public function storeProduct() {
 
     // 1. Membuat koneksi database
@@ -1112,21 +1183,8 @@ class ViewController {
         // 2. Membuat objek Product
         $productModel = new Product($db);
 
-        // Validasi kategori, garansi, dan RAM (dinamis dari ENUM database).
-        $kategoriInput = $_POST['kategori'] ?? '';
-        $garansiInput = $_POST['garansi'] ?? '';
-        $garansiValid = ['iBox', 'Inter', 'Ex Inter', 'Distributor', 'Tidak Ada'];
-        if (!in_array($kategoriInput, ['iPhone', 'Android'], true)) {
-            http_response_code(400); exit('Kategori produk tidak valid.');
-        }
-        if ($kategoriInput === 'iPhone' && !in_array($garansiInput, $garansiValid, true)) {
-            http_response_code(400); exit('Garansi wajib dipilih untuk produk iPhone.');
-        }
-        $ramOptions = $productModel->getRamOptions();
-        $ramInput = trim((string) ($_POST['ram'] ?? ''));
-        if (!in_array($ramInput, $ramOptions, true)) {
-            http_response_code(400); exit('Pilihan RAM tidak valid.');
-        }
+        // Validasi kategori, garansi, RAM, battery health, stok, dan merek.
+        $spec = $this->validateProductSpecs($productModel);
 
         // 3. Memeriksa apakah foto utama berhasil dikirim
         if (
@@ -1150,21 +1208,13 @@ class ViewController {
             die("Format foto harus JPG, PNG, atau WEBP.");
         }
 
-        // 5. Membuat nama file unik & memindahkan foto utama ke folder Uploads
-        $foto = bin2hex(random_bytes(16)) . '.' . $allowedTypes[$mime];
+        // 5. Konversi foto utama ke WebP lalu simpan ke folder Uploads
         $uploadDir = APP_ROOT . '/App/Public/Uploads/';
+        $foto = ImageWebp::store($_FILES['foto']['tmp_name'], $uploadDir);
 
-        if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0755, true);
+        if ($foto === null) {
+            die("Foto gagal dikonversi ke WebP.");
         }
-
-        if (!move_uploaded_file(
-            $_FILES['foto']['tmp_name'],
-            $uploadDir . $foto
-        )) {
-            die("Foto gagal disimpan.");
-        }
-        $this->createWebpVariant($uploadDir . $foto);
 
         // 6. Upload foto tambahan (depan, belakang, samping, dll.) jika ada
         $extraUpload = $this->uploadMultipleImages('foto_tambahan', $uploadDir);
@@ -1177,19 +1227,21 @@ class ViewController {
         // 7. Mengumpulkan data dari form
         $data = [
             'nama_produk' => $_POST['nama_produk'],
-            'merek' => $_POST['merek'],
+            'merek' => $productModel->addBrandOption($spec['merek']),
             'harga' => $_POST['harga'],
             'harga_modal' => $this->parseCost($_POST['harga_modal'] ?? ''),
-            'stok' => $_POST['stok'],
+            'stok' => $spec['stok'],
             'kondisi' => $_POST['kondisi'],
             'warna' => $_POST['warna'],
-            'ram' => $ramInput,
+            'ram' => $spec['ram'],
+            'ram_tambahan' => $spec['ram_tambahan'],
+            'battery_health' => $spec['battery_health'],
             'memori_internal' => $_POST['memori_internal'],
             'deskripsi' => $_POST['deskripsi'],
             'foto' => $foto,
-            'kategori' => $kategoriInput,
+            'kategori' => $spec['kategori'],
             // Kolom garansi pada skema database NOT NULL; Android disimpan sebagai 'Tidak Ada'.
-            'garansi' => $kategoriInput === 'iPhone' ? $garansiInput : 'Tidak Ada'
+            'garansi' => $spec['garansi']
         ];
 
         // 8. Menyimpan produk ke database
@@ -1201,6 +1253,7 @@ class ViewController {
             foreach ($extraUpload['files'] as $index => $extraFoto) {
                 $productModel->addProductImage($productId, $extraFoto, $index + 1);
             }
+            ImageWebp::renameProductPhotos($db, (int) $productId, $uploadDir);
 
             header('Location: index.php?action=products-admin');
             exit;
@@ -1241,6 +1294,7 @@ public function editProduct() {
 
         $productImages = $productModel->getProductImages((int) $id);
         $ramOptions = $productModel->getRamOptions();
+        $brandOptions = $productModel->getBrandOptions();
         $adminCsrf = $this->adminCsrfToken();
 
         // 6. Menampilkan halaman edit
@@ -1264,21 +1318,8 @@ public function editProduct() {
         // 3. Membuat objek Product
         $productModel = new Product($db);
 
-        // Validasi kategori, garansi, dan RAM di sisi server.
-        $kategoriInput = $_POST['kategori'] ?? '';
-        $garansiInput = $_POST['garansi'] ?? '';
-        $garansiValid = ['iBox', 'Inter', 'Ex Inter', 'Distributor', 'Tidak Ada'];
-        if (!in_array($kategoriInput, ['iPhone', 'Android'], true)) {
-            http_response_code(400); exit('Kategori produk tidak valid.');
-        }
-        if ($kategoriInput === 'iPhone' && !in_array($garansiInput, $garansiValid, true)) {
-            http_response_code(400); exit('Garansi wajib dipilih untuk produk iPhone.');
-        }
-        $ramOptions = $productModel->getRamOptions();
-        $ramInput = trim((string) ($_POST['ram'] ?? ''));
-        if (!in_array($ramInput, $ramOptions, true)) {
-            http_response_code(400); exit('Pilihan RAM tidak valid.');
-        }
+        // Validasi kategori, garansi, RAM, battery health, stok, dan merek.
+        $spec = $this->validateProductSpecs($productModel);
 
         // 4. Mengambil data produk lama
         $product = $productModel->getProductById($id);
@@ -1325,15 +1366,11 @@ public function editProduct() {
                 exit("Format foto harus JPG, PNG, atau WEBP.");
             }
 
-            $newFoto = bin2hex(random_bytes(16)) . '.' . $allowedTypes[$mime];
+            $newFoto = ImageWebp::store($_FILES['foto']['tmp_name'], $uploadDir);
 
-            if (!move_uploaded_file(
-                $_FILES['foto']['tmp_name'],
-                $uploadDir . $newFoto
-            )) {
-                exit("Foto gagal disimpan.");
+            if ($newFoto === null) {
+                exit("Foto gagal dikonversi ke WebP.");
             }
-            $this->createWebpVariant($uploadDir . $newFoto);
 
             $foto = $newFoto;
             $replacedPrimary = true;
@@ -1352,19 +1389,21 @@ public function editProduct() {
         // 7. Mengumpulkan data dari form
         $data = [
             'nama_produk' => $_POST['nama_produk'],
-            'merek' => $_POST['merek'],
+            'merek' => $productModel->addBrandOption($spec['merek']),
             'harga' => $_POST['harga'],
             'harga_modal' => $this->parseCost($_POST['harga_modal'] ?? ''),
-            'stok' => $_POST['stok'],
+            'stok' => $spec['stok'],
             'kondisi' => $_POST['kondisi'],
             'warna' => $_POST['warna'],
-            'ram' => $ramInput,
+            'ram' => $spec['ram'],
+            'ram_tambahan' => $spec['ram_tambahan'],
+            'battery_health' => $spec['battery_health'],
             'memori_internal' => $_POST['memori_internal'],
             'deskripsi' => $_POST['deskripsi'],
             'foto' => $foto,
-            'kategori' => $kategoriInput,
+            'kategori' => $spec['kategori'],
             // Kolom garansi pada skema database NOT NULL; Android disimpan sebagai 'Tidak Ada'.
-            'garansi' => $kategoriInput === 'iPhone' ? $garansiInput : 'Tidak Ada'
+            'garansi' => $spec['garansi']
         ];
 
         // 8. Memperbarui database
@@ -1378,6 +1417,7 @@ public function editProduct() {
             foreach ($extraUpload['files'] as $extraFoto) {
                 $productModel->addProductImage((int) $id, $extraFoto);
             }
+            ImageWebp::renameProductPhotos($db, (int) $id, $uploadDir);
 
             header('Location: index.php?action=products-admin');
             exit;

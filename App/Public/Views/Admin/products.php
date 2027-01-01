@@ -70,6 +70,13 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
 
         <div class="admin-products">
 
+            <!-- PENCARIAN KHUSUS HP -->
+            <form action="index.php" method="GET" class="admin-mobile-search" role="search">
+                <input type="hidden" name="action" value="products-admin">
+                <input type="search" name="q" aria-label="Cari produk" placeholder="Cek stok: nama, merek, warna..." value="<?= htmlspecialchars($searchQuery ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                <button type="submit">Cari</button>
+            </form>
+
             <div class="admin-products-header">
 
                 <div>
@@ -338,7 +345,7 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
         }
     }
 
-    openBtn.addEventListener('click', () => {
+    openBtn?.addEventListener('click', () => {
         renderList();
         msg.textContent = '';
         modal.hidden = false;

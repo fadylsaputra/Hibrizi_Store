@@ -52,7 +52,7 @@ if (!defined('HIBRIZI_STORE_ADDRESS')) {
 }
 
 if (!defined('HIBRIZI_STORE_HOURS')) {
-    define('HIBRIZI_STORE_HOURS', hibrizi_config_env('HIBRIZI_STORE_HOURS', 'Setiap hari, 09.00 – 21.00 WITA'));
+    define('HIBRIZI_STORE_HOURS', hibrizi_config_env('HIBRIZI_STORE_HOURS', 'Setiap hari, 10.00 – 23.00 WITA'));
 }
 
 if (!function_exists('hibrizi_format_wa_display')) {

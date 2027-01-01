@@ -174,9 +174,15 @@
                 <div>
                     <div class="ord-product-name"><?= htmlspecialchars($product['nama_produk']) ?></div>
                     <div class="ord-chips">
-                        <?php foreach (['kondisi', 'ram', 'memori_internal', 'warna'] as $f): ?>
-                            <?php if (!empty($product[$f])): ?>
-                                <span class="ord-chip"><?= htmlspecialchars($product[$f]) ?></span>
+                        <?php
+                        $chips = $product;
+                        $chips['ram'] = product_ram_label($product);
+                        if (($product['kategori'] ?? '') === 'iPhone' && !empty($product['battery_health'])) {
+                            $chips['battery'] = 'BH ' . (int) $product['battery_health'] . '%';
+                        }
+                        foreach (['kondisi', 'ram', 'battery', 'memori_internal', 'warna'] as $f): ?>
+                            <?php if (!empty($chips[$f])): ?>
+                                <span class="ord-chip"><?= htmlspecialchars($chips[$f]) ?></span>
                             <?php endif; ?>
                         <?php endforeach; ?>
                     </div>

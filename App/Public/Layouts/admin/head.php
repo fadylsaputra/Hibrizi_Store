@@ -16,6 +16,6 @@ $adminTitle = $adminTitle ?? 'Admin';
 <?php foreach (($adminExtraCss ?? []) as $adminCss): ?>
     <link rel="stylesheet" href="<?= htmlspecialchars($adminCss, ENT_QUOTES, 'UTF-8') ?>">
 <?php endforeach; ?>
-    <link rel="stylesheet" href="/App/Public/CSS/pages/admin-mobile.css?v=1">
+    <link rel="stylesheet" href="/App/Public/CSS/pages/admin-mobile.css?v=3">
 </head>
 <body class="admin-page">

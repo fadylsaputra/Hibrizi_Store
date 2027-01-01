@@ -103,9 +103,9 @@ class Product {
     public function createProduct($data) {
 
         $query = "INSERT INTO products
-                (nama_produk, merek, harga, harga_modal, stok, kondisi, warna, ram, memori_internal, deskripsi, foto, kategori, garansi)
+                (nama_produk, merek, harga, harga_modal, stok, kondisi, warna, ram, ram_tambahan, memori_internal, battery_health, deskripsi, foto, kategori, garansi)
                 VALUES
-                (:nama_produk, :merek, :harga, :harga_modal, :stok, :kondisi, :warna, :ram, :memori_internal, :deskripsi, :foto, :kategori, :garansi)";
+                (:nama_produk, :merek, :harga, :harga_modal, :stok, :kondisi, :warna, :ram, :ram_tambahan, :memori_internal, :battery_health, :deskripsi, :foto, :kategori, :garansi)";
 
         $stmt = $this->conn->prepare($query);
 
@@ -118,6 +118,8 @@ class Product {
             ':kondisi' => $data['kondisi'],
             ':warna' => $data['warna'],
             ':ram' => $data['ram'],
+            ':ram_tambahan' => $data['ram_tambahan'],
+            ':battery_health' => $data['battery_health'],
             ':memori_internal' => $data['memori_internal'],
             ':deskripsi' => $data['deskripsi'],
             ':foto' => $data['foto'],
@@ -139,7 +141,9 @@ class Product {
                 kondisi = :kondisi,
                 warna = :warna,
                 ram = :ram,
+                ram_tambahan = :ram_tambahan,
                 memori_internal = :memori_internal,
+                battery_health = :battery_health,
                 deskripsi = :deskripsi,
                 foto = :foto,
                 kategori = :kategori,
@@ -157,6 +161,8 @@ class Product {
             ':kondisi' => $data['kondisi'],
             ':warna' => $data['warna'],
             ':ram' => $data['ram'],
+            ':ram_tambahan' => $data['ram_tambahan'],
+            ':battery_health' => $data['battery_health'],
             ':memori_internal' => $data['memori_internal'],
             ':deskripsi' => $data['deskripsi'],
             ':foto' => $data['foto'],
@@ -211,6 +217,7 @@ public function getFilterOptions() {
              FROM products
              WHERE `$field` IS NOT NULL
              AND `$field` <> ''
+             " . ($field === 'ram' ? "AND kategori = 'Android'" : '') . "
              ORDER BY `$field` ASC"
         );
 
@@ -271,6 +278,9 @@ public function filterProducts($keyword = '', $filters = []) {
 
             $conditions[] = "`$field` IN (" .
                 implode(',', $placeholders) . ")";
+            if ($field === 'ram') {
+                $conditions[] = "kategori = 'Android'";
+            }
         }
     }
 
@@ -630,7 +640,11 @@ public function filterProducts($keyword = '', $filters = []) {
     public function getRamUsageCounts(): array {
         try {
             $stmt = $this->conn->query(
-                "SELECT ram, COUNT(*) AS total FROM products GROUP BY ram"
+                "SELECT ram, COUNT(*) AS total FROM (
+                    SELECT ram FROM products WHERE ram IS NOT NULL
+                    UNION ALL
+                    SELECT ram_tambahan FROM products WHERE ram_tambahan IS NOT NULL
+                 ) AS pemakaian GROUP BY ram"
             );
             $counts = [];
             foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
@@ -681,7 +695,7 @@ public function filterProducts($keyword = '', $filters = []) {
 
         try {
             $this->conn->exec(
-                "ALTER TABLE `products` MODIFY COLUMN `ram` ENUM(" . implode(',', $quoted) . ") NOT NULL"
+                "ALTER TABLE `products` MODIFY COLUMN `ram` ENUM(" . implode(',', $quoted) . ") NULL DEFAULT NULL"
             );
             return [
                 'success' => true,
@@ -739,7 +753,7 @@ public function filterProducts($keyword = '', $filters = []) {
 
         try {
             $this->conn->exec(
-                "ALTER TABLE `products` MODIFY COLUMN `ram` ENUM(" . implode(',', $quoted) . ") NOT NULL"
+                "ALTER TABLE `products` MODIFY COLUMN `ram` ENUM(" . implode(',', $quoted) . ") NULL DEFAULT NULL"
             );
             return [
                 'success' => true,
@@ -756,4 +770,29 @@ public function filterProducts($keyword = '', $filters = []) {
         }
     }
 
+    // ===== Merek (ENUM) =====
+
+    /** @return string[] */
+    public function getBrandOptions(): array {
+        $stmt = $this->conn->query(
+            "SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'products' AND COLUMN_NAME = 'merek'"
+        );
+        preg_match_all("/'((?:[^']|'')*)'/", (string) $stmt->fetchColumn(), $m);
+        return array_map(static fn(string $v): string => str_replace("''", "'", $v), $m[1]);
+    }
+
+    /** Mengembalikan ejaan merek yang sudah ada, atau menambahkannya ke ENUM. */
+    public function addBrandOption(string $brand): string {
+        $options = $this->getBrandOptions();
+        foreach ($options as $existing) {
+            if (strcasecmp($existing, $brand) === 0) {
+                return $existing;
+            }
+        }
+        $options[] = $brand;
+        $enum = implode(',', array_map([$this->conn, 'quote'], $options));
+        $this->conn->exec("ALTER TABLE `products` MODIFY COLUMN `merek` ENUM($enum) NOT NULL");
+        return $brand;
+    }
 }

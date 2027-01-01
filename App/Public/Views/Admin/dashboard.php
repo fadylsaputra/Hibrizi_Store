@@ -76,7 +76,7 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
 
             <div class="dash-header">
                 <h2>Dashboard Admin</h2>
-                <p>Ringkasan dan pengelolaan toko Hibrizi.</p>
+                <!-- <p>Ringkasan dan pengelolaan toko Hibrizi.</p> -->
             </div>
 
             <!-- STATISTIK -->
@@ -92,10 +92,10 @@ require APP_ROOT . '/App/Public/Layouts/admin/head.php';
                     <strong><?= (int) $productStats['total_stok'] ?></strong>
                 </div>
 
-                <div class="dash-card warn">
+                <!-- <div class="dash-card warn">
                     <span>Stok Menipis (&le; 2)</span>
                     <strong><?= (int) $productStats['stok_menipis'] ?></strong>
-                </div>
+                </div> -->
 
                 <div class="dash-card">
                     <span>Banner Aktif</span>
